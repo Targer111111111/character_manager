@@ -85,7 +85,7 @@ Object.assign(window.parsedDndLibrary, {
             "Шестое чуство": {
                 type: "Action",
                 description: "реакцией, можете использовать одно не атакующее заклинание",
-                cost: 2Ы,
+                cost: 2,
                 costType: "хп",
                 actionType: "закл"
             },
