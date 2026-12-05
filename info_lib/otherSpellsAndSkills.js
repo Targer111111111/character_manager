@@ -1,6 +1,5 @@
 window.parsedDndLibrary = window.parsedDndLibrary || {}; // Создаем пустой объект, если его еще нет
 
-// Берем существующий объект и сливаем его с новым
 Object.assign(window.parsedDndLibrary, {
     "Вражденное": {
         "Крепко сбитый": {
@@ -75,7 +74,7 @@ Object.assign(window.parsedDndLibrary, {
     "Магия": {
         "Глиф огня": {
             type: "Action",
-            description: "4ен, 1d6+2, накладывает::burn_effect_icon_high: создает поток огня высотой полтора метра(закл)",
+            description: "4ен, 1d6+2, накладывает:<:burn_effect_icon_high:1554185550402162688> создает поток огня высотой полтора метра(закл)",
             cost: 4,
             costType: "ен",
             actionType: "закл"
@@ -111,20 +110,16 @@ Object.assign(window.parsedDndLibrary, {
         },
         "Трикветр молнии": {
             type: "Action",
-            description: "5ен, СЛ:5, 2d4урн, Создает поток энергии, ищущий ближайший объект для разряда, накладывает: :electrified_effect_icon_high:(закл)",
+            description: "5ен, СЛ:5, 2d4урн, Создает поток энергии, ищущий ближайший объект для разряда, накладывает: <:electrified_effect_icon_high:1554183496417804368>(закл)",
             difficulty: 5,
             cost: 5,
             costType: "ен",
             actionType: "закл"
         },
-        "Трикверт льда": {
+        "Триквер льда": {
             type: "Action",
             description: "полностью покрывает выбраную клетку в зоне досегаемости снегом(закл)",
             actionType: "закл"
-        },
-        "Создание сигилов": {
-            type: "Skill",
-            description: "навык позволяющий создавать сигилы, 1 сигил на одном среднем+ отдыхе"
         },
         "Сигил огня": {
             type: "Action",
@@ -132,7 +127,7 @@ Object.assign(window.parsedDndLibrary, {
         },
         "Сигил ветра": {
             type: "Action",
-            description: "лов+1, макс хп-2"
+            description: "лов+1, макс хп-3"
         },
         "Азотный маг": {
             type: "Action",
@@ -144,7 +139,7 @@ Object.assign(window.parsedDndLibrary, {
         },
         "Сигил грома": {
             type: "Action",
-            description: "+1 накладываемого :stress_effect_icon_high:, использования запугивания накалдывает на владельца: :provocation_effect_icon_high:"
+            description: "+1 накладываемого <:stress_effect_icon_high:1554190021517381682>, использования запугивания накалдывает на владельца: <:provocation_effect_icon_high:1554280461088329748>"
         },
         "Ведьмин вард": {
             type: "Action",

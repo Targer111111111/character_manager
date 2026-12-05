@@ -133,10 +133,10 @@ window.weaponsLibrary = {
             "damage": "1d4",
             "damage_mod": 0,
             "weight": "легкое",
-            "type": "универсальное"
+            "type": "ближнее"
         },
         "Автомат А": {
-            "description": "Пистолет модифицерованный удлинением с рукоядью на конце",
+            "description": "Пистолет модифицерованный удлинением с рукоядью на конце, макс хп-1",
             "damage": "1d6",
             "damage_mod": 1,
             "weight": "среднее",
@@ -157,7 +157,7 @@ window.weaponsLibrary = {
             "type": "дальнее"
         },
         "Обрез": {
-            "description": "если находится не в притык, урн 1d4",
+            "description": "если находится не в притык, урн 1d4, макс хп-1",
             "damage": "2d4",
             "damage_mod": 0,
             "weight": "легкое",
@@ -171,14 +171,14 @@ window.weaponsLibrary = {
             "type": "универсальное"
         },
         "Энерго лук": {
-            "description": "СЛ:17 накладывает: :electrified_effect_icon_high:",
+            "description": "СЛ:17 накладывает: :electrified_effect_icon_high: макс хп-2",
             "damage": "1d6",
             "damage_mod": 2,
             "weight": "двуручное",
             "type": "дальнее"
         },
         "Воздушка": {
-            "description": "СЛ:17 накладывает::prone_effect_icon_high:, дальность атаки+1, макс хп-2",
+            "description": "СЛ:17 накладывает::prone_effect_icon_high:, дальность атаки+1, макс хп-1",
             "damage": "1d6",
             "damage_mod": 1,
             "weight": "среднее",
@@ -193,7 +193,7 @@ window.weaponsLibrary = {
         },
         "Острая монетка": {
             "description": "При попадании накладывает::vulnerability_effect_icon_high:",
-            "damage": "1d4",
+            "damage": "1",
             "damage_mod": 0,
             "weight": "легкое",
             "type": "дальнее"
@@ -212,14 +212,21 @@ window.weaponsLibrary = {
             "damage": "0",
             "damage_mod": 0,
             "weight": "двуручное",
-            "type": "дальнее"
+            "type": "универсальное"
+        },
+        "Адские краги": {
+            "description": "Дают возможность кастовать заклы типа:глиф и трикветры, Урон от пламенных залклов +2, макс хп-1",
+            "damage": "0",
+            "damage_mod": 0,
+            "weight": "двуручное",
+            "type": "универсальное"
         },
         "Элегантные перчатки мага": {
             "description": "Дают возможность кастовать заклы типа:глиф и трикветры в зоне доясягаемости дальнего боя, позволяет кастовать глиф и трикветр льда, бонусным действием",
             "damage": "0",
-            "damage_mod": 0,
-            "weight": "двуручное",
-            "type": "дальнее"
+            "damage_mod": +1,
+            "weight": "среднее",
+            "type": "универсальное"
         }
     }
 };
