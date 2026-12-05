@@ -74,7 +74,7 @@ Object.assign(window.parsedDndLibrary, {
     "Магия": {
         "Глиф огня": {
             type: "Action",
-            description: "4ен, 1d6+2, накладывает:<:burn_effect_icon_high:1554185550402162688> создает поток огня высотой полтора метра(закл)",
+            description: "4ен, 1d6+2, накладывает::burn_effect_icon_high: создает поток огня высотой полтора метра(закл)",
             cost: 4,
             costType: "ен",
             actionType: "закл"
