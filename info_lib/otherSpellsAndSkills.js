@@ -166,7 +166,7 @@ Object.assign(window.parsedDndLibrary, {
     "Болезни": {
         "Инсомния": {
             type: "Disease",
-            description: "полностью имунны к :sleepy_effect_icon_high:, на отдыхе вост на 2ен и 2хп меньше"
+            description: "попытки наложыть на вас :sleepy_effect_icon_high:, идут с помехой, исключение: порог смерти, на отдыхе вост на 2ен и 2хп меньше"
         },
         "Заражение": {
             type: "Disease",
