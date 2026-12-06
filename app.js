@@ -96,6 +96,20 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') {
+        e.preventDefault();
+        if (!state.isSearchOpen) {
+            state.isSearchOpen = true;
+            render();
+        }
+        const input = document.getElementById('global-search-input');
+        if (input) {
+            input.focus();
+            input.select();
+        }
+        return;
+    }
+
     if (e.key === 'Escape' && state.isSearchOpen) {
         state.isSearchOpen = false;
         render();
