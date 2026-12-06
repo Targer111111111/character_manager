@@ -460,7 +460,7 @@ Object.assign(window.parsedDndLibrary, {
             },
             "Сапог в лицо": {
                 type: "Action",
-                description: "имеет урон рукопашки, цель назад:3, цель получает уязвимость",
+                description: "имеет урон рукопашки, цель назад:3, игнорирует эффект::dexterity_effect_icon_high:, снимает все метки эффекта::dexterity_effect_icon_high:",
                 actionType: "прием"
             },
             "Кидок": {
