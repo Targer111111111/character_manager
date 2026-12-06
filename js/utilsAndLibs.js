@@ -14,6 +14,34 @@ const parseEmojis = (text) => {
     });
 };
 
+// Общий индекс для глобального поиска по всем библиотекам
+window.unifiedSearchLibrary = [];
+const unifiedSearchMap = new Map();
+
+const registerSearchEntry = (kind, name, pathArr, data) => {
+    const key = name.trim().toLowerCase();
+    const mapKey = `${kind}:${key}`;
+    const pathStr = pathArr.filter(Boolean).join(' → ');
+
+    if (unifiedSearchMap.has(mapKey)) {
+        const existing = unifiedSearchMap.get(mapKey);
+        if (pathStr && !existing.paths.includes(pathStr)) {
+            existing.paths.push(pathStr);
+        }
+        return;
+    }
+
+    const entry = {
+        kind,
+        key,
+        name: name.trim(),
+        paths: pathStr ? [pathStr] : [],
+        data
+    };
+    unifiedSearchMap.set(mapKey, entry);
+    window.unifiedSearchLibrary.push(entry);
+};
+
 // База 1: Навыки и Заклинания
 window.flatLibrary = {};
 window.flatLibraryFull = {};
@@ -23,18 +51,20 @@ const rawSkillLibrary = typeof window.parsedDndLibrary !== 'undefined'
     : (typeof window.dndLibrary !== 'undefined' ? window.dndLibrary : undefined);
 
 if (rawSkillLibrary) {
-    const processLibrary = (obj) => {
+    const processLibrary = (obj, path = []) => {
         for (const key in obj) {
             const item = obj[key];
             if (typeof item === 'string') {
                 const k = key.trim().toLowerCase();
                 window.flatLibrary[k] = item;
+                registerSearchEntry('ability', key, path, { description: item });
             } else if (item && typeof item === 'object' && item.description !== undefined) {
                 const k = key.trim().toLowerCase();
                 window.flatLibrary[k] = item.description;
                 window.flatLibraryFull[k] = item;
+                registerSearchEntry('ability', key, path, item);
             } else if (typeof item === 'object' && item !== null) {
-                processLibrary(item);
+                processLibrary(item, [...path, key]);
             }
         }
     };
@@ -44,12 +74,13 @@ if (rawSkillLibrary) {
 // База 2: Предметы и Экипировка
 window.flatItemLibrary = {};
 if (typeof window.dndItemLibrary !== 'undefined') {
-    const processItemLibrary = (obj) => {
+    const processItemLibrary = (obj, path = []) => {
         for (const key in obj) {
             if (typeof obj[key] === 'string') {
                 window.flatItemLibrary[key.trim().toLowerCase()] = obj[key];
+                registerSearchEntry('item', key, path, { description: obj[key] });
             } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-                processItemLibrary(obj[key]);
+                processItemLibrary(obj[key], [...path, key]);
             }
         }
     };
@@ -64,10 +95,12 @@ if (typeof window.weaponsLibrary !== 'undefined') {
             const normalizedStat = statCategory.trim().toLowerCase();
             for (const weaponName in obj[statCategory]) {
                 const weaponObj = obj[statCategory][weaponName];
-                window.flatWeaponsLibrary[weaponName.trim().toLowerCase()] = {
+                const enriched = {
                     ...weaponObj,
                     stat: weaponObj.stat || normalizedStat
                 };
+                window.flatWeaponsLibrary[weaponName.trim().toLowerCase()] = enriched;
+                registerSearchEntry('weapon', weaponName, ['Оружие', statCategory.toUpperCase()], enriched);
             }
         }
     };
@@ -178,4 +211,112 @@ const formatWeaponTooltip = (weaponData) => {
     }
 
     return descHtml + metaHtml;
+};
+
+// Отрисовка результатов глобального поиска по всем библиотекам
+const renderSearchResultsHTML = (query, char) => {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) {
+        return `<p class="text-xs text-[#666] px-1 pt-1">Введите название действия, навыка, оружия или предмета из библиотеки...</p>`;
+    }
+
+    const matches = window.unifiedSearchLibrary
+        .filter(entry => entry.key.includes(q))
+        .sort((a, b) => {
+            const aExact = a.key === q ? 0 : (a.key.startsWith(q) ? 1 : 2);
+            const bExact = b.key === q ? 0 : (b.key.startsWith(q) ? 1 : 2);
+            if (aExact !== bExact) return aExact - bExact;
+            return a.name.localeCompare(b.name, 'ru');
+        });
+
+    if (matches.length === 0) {
+        return `<p class="text-sm text-[#777] px-1 py-2">Ничего не найдено по запросу «${escapeHTML(query.trim())}».</p>`;
+    }
+
+    const MAX_SHOWN = 15;
+    const shown = matches.slice(0, MAX_SHOWN);
+
+    const cardsHtml = shown.map(entry => {
+        const d = entry.data || {};
+        let badgeText = 'Запись';
+        let badgeClass = 'bg-[#2e2e2e] text-[#aaa] border-[#444]';
+        const tags = [];
+
+        if (entry.kind === 'weapon') {
+            badgeText = 'Оружие';
+            badgeClass = 'bg-amber-900/30 text-amber-300 border-amber-700/50';
+
+            if (d.stat) tags.push(`Хар-ка: ${d.stat.toUpperCase()}`);
+            if (d.type) tags.push(`Тип: ${d.type}`);
+            if (d.weight) tags.push(`Вес: ${d.weight}`);
+
+            const hasDamage = d.damage && d.damage !== '0' && d.damage !== '-';
+            if (hasDamage) {
+                const baseMod = d.damage_mod || 0;
+                const baseModStr = baseMod > 0 ? `+${baseMod}` : (baseMod < 0 ? `${baseMod}` : '');
+                tags.push(`Баз. урон: ${d.damage}${baseModStr}`);
+
+                if (char) {
+                    const statMod = getStatTotalByShortName(char, d.stat);
+                    const totalMod = baseMod + statMod;
+                    const totalModStr = totalMod > 0 ? `+${totalMod}` : (totalMod < 0 ? `${totalMod}` : '');
+                    tags.push(`Ваш урон: ${d.damage}${totalModStr}`);
+                }
+            }
+        } else if (entry.kind === 'item') {
+            badgeText = 'Предмет';
+            badgeClass = 'bg-emerald-900/30 text-emerald-300 border-emerald-700/50';
+        } else {
+            const isSkill = String(d.type || '').toLowerCase() === 'skill';
+            badgeText = isSkill ? 'Навык' : 'Действие';
+            badgeClass = isSkill
+                ? 'bg-purple-900/30 text-purple-300 border-purple-700/50'
+                : 'bg-blue-900/30 text-blue-300 border-blue-700/50';
+
+            const { sl, cost, type } = computeActionFieldsFromLib(char, d);
+            if (type) tags.push(`Тип: ${type}`);
+            if (cost) tags.push(`Затраты: ${cost}`);
+            if (d.difficulty !== undefined && d.difficulty !== null && d.difficulty !== '') {
+                const statSuffix = d.difficultyType ? ` ${String(d.difficultyType).toUpperCase()}` : '';
+                if (char && d.difficultyType && sl !== String(d.difficulty)) {
+                    tags.push(`СЛ: ${sl} (база ${d.difficulty}${statSuffix})`);
+                } else {
+                    tags.push(`СЛ: ${d.difficulty}${statSuffix}`);
+                }
+            }
+            if (d.modifier) tags.push(`Модификатор: ${d.modifier}`);
+        }
+
+        const pathHtml = entry.paths.length > 0
+            ? `<div class="text-[11px] text-[#777] mb-1.5">${escapeHTML(entry.paths.join('  •  '))}</div>`
+            : '';
+
+        const tagsHtml = tags.length > 0
+            ? `<div class="flex flex-wrap gap-1.5 mb-2">
+                ${tags.map(t => `<span class="text-xs font-mono bg-[#181818] border border-[#383838] text-[#ccc] px-2 py-0.5 rounded">${escapeHTML(t)}</span>`).join('')}
+               </div>`
+            : '';
+
+        const descHtml = d.description
+            ? `<div class="text-sm text-[#ddd] leading-relaxed [&_img]:inline-block [&_img]:h-[1.2em] [&_img]:align-text-bottom [&_img]:mx-0.5">${parseEmojis(escapeHTML(d.description))}</div>`
+            : `<div class="text-xs text-[#666] italic">Описание отсутствует</div>`;
+
+        return `
+            <div class="bg-[#232323] border border-[#383838] rounded-lg p-3 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <span class="font-semibold text-base text-white">${escapeHTML(entry.name)}</span>
+                    <span class="text-[11px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${badgeClass}">${badgeText}</span>
+                </div>
+                ${pathHtml}
+                ${tagsHtml}
+                ${descHtml}
+            </div>
+        `;
+    }).join('');
+
+    const footerHtml = matches.length > MAX_SHOWN
+        ? `<p class="text-xs text-[#777] text-center pt-1">Найдено совпадений: ${matches.length} (показаны первые ${MAX_SHOWN}, уточните запрос)</p>`
+        : '';
+
+    return `<div class="flex flex-col gap-2 max-h-[420px] overflow-y-auto pr-1">${cardsHtml}${footerHtml}</div>`;
 };

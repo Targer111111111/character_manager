@@ -15,7 +15,7 @@ const createDefaultCharacter = () => ({
     strsCurrent: 0,
     strsMax: 10,
     consCurrent: 0,
-    consMax: 1,
+    consMax: 0,
     personality: '',
     notes: '',
     skills: Array.from({length: 4}, () => ({name: '', val: '', status: 0})),
@@ -40,7 +40,9 @@ const state = {
     currentCharacterId: null,
     isModalOpen: false,
     errorMsg: null,
-    showBuffs: false
+    showBuffs: false,
+    isSearchOpen: false,
+    searchQuery: ''
 };
 
 state.currentCharacterId = state.characters[0].id;

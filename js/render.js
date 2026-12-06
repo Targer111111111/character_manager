@@ -12,22 +12,65 @@ const renderError = () => {
     `;
 };
 
-const renderTopBar = () => `
-    <div class="flex flex-wrap gap-4 mb-8 w-full max-w-6xl justify-start border-b border-[#333] pb-6">
-        <button data-action="export" class="flex items-center gap-2 px-4 py-2 bg-[#2a2a2a] hover:bg-[#333] border border-[#444] rounded-md transition-all active:scale-95 text-sm font-medium">
-            <span>📥</span> Скачать
-        </button>
-        
-        <label class="flex items-center gap-2 px-4 py-2 bg-[#2a2a2a] hover:bg-[#333] border border-[#444] rounded-md transition-all active:scale-95 cursor-pointer text-sm font-medium">
-            <span>📤</span> Вставить
-            <input type="file" accept=".json" class="hidden" id="import-file" />
-        </label>
-        
-        <button data-action="open-modal" class="flex items-center gap-2 px-4 py-2 bg-[#333] hover:bg-[#444] border border-[#555] rounded-md transition-all active:scale-95 text-sm font-medium ml-auto">
-            <span>👥</span> Выбрать персонажа
-        </button>
-    </div>
-`;
+const renderTopBar = () => {
+    const char = state.characters.find(c => c.id === state.currentCharacterId);
+    const searchBtnClass = state.isSearchOpen
+        ? 'bg-[#3b3b3b] border-[#666] text-white'
+        : 'bg-[#2a2a2a] hover:bg-[#333] border-[#444] text-[#e0e0e0]';
+
+    const searchPanel = state.isSearchOpen ? `
+        <div class="w-full mt-4 bg-[#191919] border border-[#383838] rounded-lg p-3 flex flex-col gap-3 animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center gap-2">
+                <span class="text-[#888] pl-1 select-none">🔍</span>
+                <input
+                    type="text"
+                    id="global-search-input"
+                    value="${escapeHTML(state.searchQuery)}"
+                    placeholder="Поиск по библиотекам (оружие, действия, навыки, предметы)..."
+                    autocomplete="off"
+                    class="w-full bg-[#121212] border border-[#333] focus:border-[#666] rounded px-3 py-2 outline-none text-[#e0e0e0] text-sm transition-colors"
+                />
+                <button
+                    data-action="clear-search"
+                    class="px-2.5 py-2 bg-[#262626] hover:bg-[#333] border border-[#3a3a3a] rounded text-xs text-[#aaa] hover:text-white transition-colors flex-shrink-0"
+                    title="Очистить"
+                >Очистить</button>
+                <button
+                    data-action="toggle-search"
+                    class="px-2.5 py-2 bg-[#262626] hover:bg-[#333] border border-[#3a3a3a] rounded text-xs text-[#aaa] hover:text-white transition-colors flex-shrink-0"
+                    title="Закрыть поиск (Esc)"
+                >✕</button>
+            </div>
+            <div id="global-search-results">
+                ${renderSearchResultsHTML(state.searchQuery, char)}
+            </div>
+        </div>
+    ` : '';
+
+    return `
+        <div class="w-full max-w-6xl mb-8 border-b border-[#333] pb-6 flex flex-col">
+            <div class="flex flex-wrap gap-4 w-full justify-start items-center">
+                <button data-action="export" class="flex items-center gap-2 px-4 py-2 bg-[#2a2a2a] hover:bg-[#333] border border-[#444] rounded-md transition-all active:scale-95 text-sm font-medium">
+                    <span>📥</span> Скачать
+                </button>
+                
+                <label class="flex items-center gap-2 px-4 py-2 bg-[#2a2a2a] hover:bg-[#333] border border-[#444] rounded-md transition-all active:scale-95 cursor-pointer text-sm font-medium">
+                    <span>📤</span> Вставить
+                    <input type="file" accept=".json" class="hidden" id="import-file" />
+                </label>
+
+                <button data-action="toggle-search" class="flex items-center justify-center px-3 py-2 border rounded-md transition-all active:scale-95 text-sm font-medium ${searchBtnClass}" title="Поиск по библиотеке">
+                    <span>🔍</span>
+                </button>
+                
+                <button data-action="open-modal" class="flex items-center gap-2 px-4 py-2 bg-[#333] hover:bg-[#444] border border-[#555] rounded-md transition-all active:scale-95 text-sm font-medium ml-auto">
+                    <span>👥</span> Выбрать персонажа
+                </button>
+            </div>
+            ${searchPanel}
+        </div>
+    `;
+};
 
 const renderArraySection = (char, field, icon, title, min, max) => {
     const arr = char[field] || [];
