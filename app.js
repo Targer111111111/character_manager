@@ -1,3 +1,10 @@
+const updateSearchResults = () => {
+    const resultsBox = document.getElementById('global-search-results');
+    if (!resultsBox) return;
+    const char = state.characters.find(c => c.id === state.currentCharacterId);
+    resultsBox.innerHTML = renderSearchResultsHTML(state.searchQuery, char);
+};
+
 const updateActionDisplays = () => {
     const char = state.characters.find(c => c.id === state.currentCharacterId);
     if (!char) return;
@@ -89,6 +96,12 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.isSearchOpen) {
+        state.isSearchOpen = false;
+        render();
+        return;
+    }
+
     if (e.shiftKey && e.code === 'KeyX') {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
         const char = state.characters.find(c => c.id === state.currentCharacterId);
@@ -101,6 +114,12 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.getElementById('app').addEventListener('input', (e) => {
+    if (e.target.id === 'global-search-input') {
+        state.searchQuery = e.target.value;
+        updateSearchResults();
+        return;
+    }
+
     const field = e.target.getAttribute('data-field');
     if (!field) return;
 
@@ -226,6 +245,7 @@ document.getElementById('app').addEventListener('input', (e) => {
             }
             updateDamageDisplays();
             updateActionDisplays();
+            if (state.isSearchOpen) updateSearchResults();
         }
         else if (e.target.type === 'number') {
             char[field] = value === '' ? '' : Number(value);
@@ -274,6 +294,8 @@ document.getElementById('app').addEventListener('wheel', (e) => {
 }, { passive: false });
 
 document.getElementById('app').addEventListener('change', (e) => {
+    if (e.target.id === 'global-search-input') return;
+
     if (e.target.id === 'import-file') {
         handleImport(e.target.files[0]);
         e.target.value = '';
@@ -297,6 +319,26 @@ document.getElementById('app').addEventListener('click', (e) => {
     const char = state.characters.find(c => c.id === state.currentCharacterId);
 
     if (action === 'export') handleExport();
+    else if (action === 'toggle-search') {
+        state.isSearchOpen = !state.isSearchOpen;
+        render();
+        if (state.isSearchOpen) {
+            const input = document.getElementById('global-search-input');
+            if (input) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
+        }
+    }
+    else if (action === 'clear-search') {
+        state.searchQuery = '';
+        const input = document.getElementById('global-search-input');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
+        updateSearchResults();
+    }
     else if (action === 'open-modal') { state.isModalOpen = true; render(); }
     else if (action === 'close-modal') { state.isModalOpen = false; render(); }
     else if (action === 'create-new') handleCreateNew();
