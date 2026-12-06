@@ -323,7 +323,7 @@ Object.assign(window.parsedDndLibrary, {
             },
             "Лесная мелодия": {
                 type: "Action",
-                description: "одно из растений в комнате удваевает свой модиикатор",
+                description: "одно из растений в комнате удваевает свой модификатор",
                 cost: 5,
                 costType: "ен",
                 actionType: "закл"
