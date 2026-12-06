@@ -6,7 +6,7 @@ const listInputClass = "w-full bg-[#1a1a1a] border border-[#333] rounded px-2 sm
 const renderError = () => {
     if (!state.errorMsg) return '';
     return `
-        <div class="fixed top-5 left-1/2 -translate-x-1/2 bg-red-900/90 text-red-100 px-6 py-3 rounded-lg shadow-xl border border-red-700 z-50 animate-bounce">
+        <div class="fixed top-5 left-1/2 -translate-x-1/2 bg-red-900/90 text-red-100 px-6 py-3 rounded-lg shadow-xl border border-red-700 z-[70] animate-bounce">
             ${escapeHTML(state.errorMsg)}
         </div>
     `;
@@ -19,14 +19,14 @@ const renderTopBar = () => {
         : 'bg-[#2a2a2a] hover:bg-[#333] border-[#444] text-[#e0e0e0]';
 
     const searchPanel = state.isSearchOpen ? `
-        <div class="w-full mt-4 bg-[#191919] border border-[#383838] rounded-lg p-3 flex flex-col gap-3 animate-[fadeIn_0.2s_ease-out]">
+        <div class="absolute left-0 top-full mt-2 z-[55] w-full md:w-1/2 bg-[#191919] border border-[#444] rounded-lg p-3 shadow-2xl flex flex-col gap-3 animate-[fadeIn_0.15s_ease-out]">
             <div class="flex items-center gap-2">
                 <span class="text-[#888] pl-1 select-none">🔍</span>
                 <input
                     type="text"
                     id="global-search-input"
                     value="${escapeHTML(state.searchQuery)}"
-                    placeholder="Поиск по библиотекам (оружие, действия, навыки, предметы)..."
+                    placeholder="Поиск по библиотекам..."
                     autocomplete="off"
                     class="w-full bg-[#121212] border border-[#333] focus:border-[#666] rounded px-3 py-2 outline-none text-[#e0e0e0] text-sm transition-colors"
                 />
@@ -34,7 +34,7 @@ const renderTopBar = () => {
                     data-action="clear-search"
                     class="px-2.5 py-2 bg-[#262626] hover:bg-[#333] border border-[#3a3a3a] rounded text-xs text-[#aaa] hover:text-white transition-colors flex-shrink-0"
                     title="Очистить"
-                >Очистить</button>
+                >⌫</button>
                 <button
                     data-action="toggle-search"
                     class="px-2.5 py-2 bg-[#262626] hover:bg-[#333] border border-[#3a3a3a] rounded text-xs text-[#aaa] hover:text-white transition-colors flex-shrink-0"
@@ -48,7 +48,7 @@ const renderTopBar = () => {
     ` : '';
 
     return `
-        <div class="w-full max-w-6xl mb-8 border-b border-[#333] pb-6 flex flex-col">
+        <div class="relative w-full max-w-6xl mb-8 border-b border-[#333] pb-6 flex flex-col">
             <div class="flex flex-wrap gap-4 w-full justify-start items-center">
                 <button data-action="export" class="flex items-center gap-2 px-4 py-2 bg-[#2a2a2a] hover:bg-[#333] border border-[#444] rounded-md transition-all active:scale-95 text-sm font-medium">
                     <span>📥</span> Скачать
@@ -59,7 +59,7 @@ const renderTopBar = () => {
                     <input type="file" accept=".json" class="hidden" id="import-file" />
                 </label>
 
-                <button data-action="toggle-search" class="flex items-center justify-center px-3 py-2 border rounded-md transition-all active:scale-95 text-sm font-medium ${searchBtnClass}" title="Поиск по библиотеке">
+                <button data-action="toggle-search" class="flex items-center justify-center px-3 py-2 border rounded-md transition-all active:scale-95 text-sm font-medium ${searchBtnClass}" title="Поиск по библиотеке (Ctrl+F)">
                     <span>🔍</span>
                 </button>
                 
@@ -443,7 +443,7 @@ const renderModal = () => {
         `).join('');
 
     return `
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
             <div class="bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#333] overflow-hidden flex flex-col max-h-[85vh]">
                 <div class="p-4 border-b border-[#333] flex justify-between items-center bg-[#232323]">
                     <h2 class="text-lg font-semibold text-[#e0e0e0]">Ваши персонажи</h2>
