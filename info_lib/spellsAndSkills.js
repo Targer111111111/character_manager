@@ -316,6 +316,18 @@ Object.assign(window.parsedDndLibrary, {
                 costType: "ен",
                 actionType: "прием"
             },
+            "Забота о зелени": {
+                type: "Action",
+                description: "позволяет раз в день, свободным действием удалить одну черную плесень либо кровавый шиповник, в радиусе досягаемости дальнего боя",
+                actionType: "закл"
+            },
+            "Лесная мелодия": {
+                type: "Action",
+                description: "одно из растений в комнате удваевает свой модиикатор",
+                cost: 5,
+                costType: "ен",
+                actionType: "закл"
+            },
             "Пересадка": {
                 type: "Action",
                 description: "ворует все позитивные метки с растения на пользователя",
@@ -501,6 +513,10 @@ Object.assign(window.parsedDndLibrary, {
                 difficulty: 5,
                 actionType: "прием"
             },
+            "Гитарист": {
+                type: "Skill",
+                description: "Выумеете играть на гитаре, а также использовать навыки связаные с этим инструментом"
+            },
             "Убеждение": {
                 type: "Skill",
                 description: "Навык(рзм)",
@@ -605,7 +621,7 @@ Object.assign(window.parsedDndLibrary, {
             }
         }
     },
-    "Амбиции": {
+    "Азарт": {
         "Ур1-2": {
             "Задержка": {
                 type: "Action",
@@ -615,13 +631,6 @@ Object.assign(window.parsedDndLibrary, {
                 costType: "ен",
                 actionType: "закл"
             },
-            "Замечание": {
-                type: "Action",
-                description: "накладывает::arrmor_icon_high:+2(2хода), и :provocation_effect_icon_high:x2",
-                cost: 3,
-                costType: "ен",
-                actionType: "прием"
-            },
             "Лёгкий флирт": {
                 type: "Action",
                 description: "На 12сек налаживает на объект :charming_effect_icon_high:",
@@ -630,9 +639,9 @@ Object.assign(window.parsedDndLibrary, {
             }
         },
         "Ур3": {
-            "Вперёд к славе!": {
+            "Вперёд к награде!": {
                 type: "Action",
-                description: "В первом ходу позволяет всем членам команды, кроме хозяина, прибавить к след проверке 1d4",
+                description: "В первом ходу позволяет всем членам команды, кроме пользователя, прибавить к след проверке 1d4",
                 actionType: "боевой закл"
             },
             "Раздражение": {
@@ -651,13 +660,13 @@ Object.assign(window.parsedDndLibrary, {
         "Ур4": {
             "Любимчик": {
                 type: "Skill",
-                description: "навык, в конце игры получает бонусные 30 опыта"
+                description: "навык, в конце игры получаете бонусные 6d20 опыта"
             }
         },
         "Ур5": {
             "Отчаянный рывок": {
                 type: "Action",
-                description: "если игрок имеет меньше 6хп, он получает доп ход",
+                description: "если игрок имеет меньше 5хп, он получает доп ход",
                 cost: 4,
                 costType: "хп",
                 actionType: "прием"
@@ -667,6 +676,10 @@ Object.assign(window.parsedDndLibrary, {
     },
     "Дисциплина": {
         "Ур1-2": {
+            "Атлетика": {
+                type: "Skill",
+                description: "Навык, что отвечает за жесткие силовые нагрузки, поднятие тяжелых предметов или существ и их перемещение"
+            },
             "Деление": {
                 type: "Action",
                 description: "бонусное, вост 4хп",
@@ -684,7 +697,14 @@ Object.assign(window.parsedDndLibrary, {
                 description: "реакция, весь полученный урон принимаете с союзной цели на себя, если эта цель находится в приделах досягаемости вашей текущей СКР",
                 actionType: "стойка"
             },
-            "Отрицание мыслей": {
+            "Кража настроя": {
+                type: "Action",
+                description: "бонусное, крадет 1 эффект у союзной цели",
+                cost: 3,
+                costType: "ен",
+                actionType: "закл"
+            },
+            "Отрицание": {
                 type: "Action",
                 description: "бонусное, снимает 2стрс",
                 cost: 3,
@@ -699,6 +719,13 @@ Object.assign(window.parsedDndLibrary, {
                 cost: 2,
                 costType: "ен",
                 actionType: "прием"
+            },
+            "Кража амуниции": {
+                type: "Action",
+                description: "бонусное, крадет 1 эффект у вражеской цели",
+                cost: 3,
+                costType: "ен",
+                actionType: "закл"
             },
             "Лечение в бою": {
                 type: "Action",

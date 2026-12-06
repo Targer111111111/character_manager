@@ -7,6 +7,13 @@ window.weaponsLibrary = {
             "weight": "легкое",
             "type": "ближнее"
         },
+        "Короткий нож": {
+            "description": "СЛ:7 накладывает :bleeding_effect_icon_high:",
+            "damage": "1d4",
+            "damage_mod": -1,
+            "weight": "легкое",
+            "type": "ближнее"
+        },
         "Рапира из арматуры": {
             "description": "Если противник имеет: :vuln_icon:, то урон +1d4",
             "damage": "1d6",
@@ -124,6 +131,13 @@ window.weaponsLibrary = {
         "Гвоздомет": {
             "description": "СЛ:15 накладывает :prone_effect_icon_high:",
             "damage": "1d4",
+            "damage_mod": 1,
+            "weight": "среднее",
+            "type": "дальнее"
+        },
+        "Плазменный дробовик": {
+            "description": "Энергитическое, противник позади цели получает 1d4урн, радиус атаки -2, выстрел впритык не совершается с помехой",
+            "damage": "1d6",
             "damage_mod": 1,
             "weight": "среднее",
             "type": "дальнее"
