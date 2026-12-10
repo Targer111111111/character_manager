@@ -21,6 +21,13 @@ window.weaponsLibrary = {
             "weight": "среднее",
             "type": "ближнее"
         },
+         "Рапира": {
+            "description": "Элегантное, если противник имеет: :vuln_icon:, то урон +1d6",
+            "damage": "1d4",
+            "damage_mod": 0,
+            "weight": "среднее",
+            "type": "ближнее"
+        },
         "Паучьи когти": {
             "description": "-",
             "damage": "1d8",
@@ -43,7 +50,7 @@ window.weaponsLibrary = {
             "type": "ближнее"
         },
         "Перчатка капкан": {
-            "description": "при попадании валделец и противник получают::prone_effect_icon_high:",
+            "description": "при попадании валделец и противник получают::prone_effect_icon_high:x2",
             "damage": "1d4",
             "damage_mod": 1,
             "weight": "легкое",
@@ -91,22 +98,29 @@ window.weaponsLibrary = {
             "weight": "двуручное",
             "type": "ближнее"
         },
+        "Катана-клык": {
+            "description": "Рубящие, СЛ:16 накладывает :bleeding_effect_icon_high:x2, двуручная катана выкованая из клыка великого змея",
+            "damage": "1d8",
+            "damage_mod": 0,
+            "weight": "двуручное",
+            "type": "ближнее"
+        },
         "Бита": {
-            "description": "СЛ:12 отталкивает:3",
+            "description": "СЛ:10 отталкивает:3",
             "damage": "1d6",
             "damage_mod": 1,
             "weight": "среднее",
             "type": "ближнее"
         },
         "Топор для костей": {
-            "description": "-",
+            "description": "Рубящие",
             "damage": "1d6",
             "damage_mod": 2,
             "weight": "среднее",
             "type": "ближнее"
         },
         "Топор дровосека": {
-            "description": "лов-1, СЛ:12 накладывает :bleeding_effect_icon_high:",
+            "description": "Рубящие, лов-1, СЛ:12 накладывает :bleeding_effect_icon_high:",
             "damage": "1d8",
             "damage_mod": 2,
             "weight": "двуручное",
@@ -129,7 +143,7 @@ window.weaponsLibrary = {
     },
     "лов": {
         "Гвоздомет": {
-            "description": "СЛ:15 накладывает :prone_effect_icon_high:",
+            "description": "Энергитическое, СЛ:15 накладывает :prone_effect_icon_high:",
             "damage": "1d4",
             "damage_mod": 1,
             "weight": "среднее",
@@ -150,49 +164,49 @@ window.weaponsLibrary = {
             "type": "ближнее"
         },
         "Автомат А": {
-            "description": "Пистолет модифицерованный удлинением с рукоядью на конце, макс хп-1",
+            "description": "Энергитическое, Пистолет модифицерованный удлинением с рукоядью на конце, макс хп-1",
             "damage": "1d6",
             "damage_mod": 1,
             "weight": "среднее",
             "type": "дальнее"
         },
         "Пистолет А": {
-            "description": "СЛ:19 накладывает::vulnerability_effect_icon_high:",
+            "description": "Энергитическое, СЛ:19 накладывает::vulnerability_effect_icon_high:",
             "damage": "1d4",
             "damage_mod": 1,
             "weight": "легкое",
             "type": "дальнее"
         },
         "Пистолет Б": {
-            "description": "СЛ:19 накладывает::vulnerability_effect_icon_high:",
+            "description": "Энергитическое, СЛ:19 накладывает::vulnerability_effect_icon_high:",
             "damage": "1d4",
             "damage_mod": 1,
             "weight": "легкое",
             "type": "дальнее"
         },
         "Обрез": {
-            "description": "если находится не в притык, урн 1d4, макс хп-1",
+            "description": "Пороховое, если находится не в притык, урн 1d4, макс хп-1",
             "damage": "2d4",
             "damage_mod": 0,
             "weight": "легкое",
             "type": "дальнее"
         },
         "Винтовка со штыком": {
-            "description": "бонусным действием можно накладывать: :bleeding_effect_icon_high:, в ближнем бою, макс хп-2",
+            "description": "Пороховое, бонусным действием можно накладывать: :bleeding_effect_icon_high:, в ближнем бою, макс хп-2",
             "damage": "1d6",
             "damage_mod": 1,
             "weight": "среднее",
             "type": "универсальное"
         },
         "Энерго лук": {
-            "description": "СЛ:17 накладывает: :electrified_effect_icon_high: макс хп-2",
+            "description": "Энергитическое, СЛ:17 накладывает: :electrified_effect_icon_high: макс хп-2",
             "damage": "1d6",
             "damage_mod": 2,
             "weight": "двуручное",
             "type": "дальнее"
         },
         "Воздушка": {
-            "description": "СЛ:17 накладывает::prone_effect_icon_high:, дальность атаки+1, макс хп-1",
+            "description": "Энергитическое, СЛ:17 накладывает::prone_effect_icon_high:, дальность атаки+1, макс хп-1",
             "damage": "1d6",
             "damage_mod": 1,
             "weight": "среднее",
@@ -215,7 +229,7 @@ window.weaponsLibrary = {
     },
     "рзм": {
         "Оскверненный серп": {
-            "description": "СЛ:13 накладывает на владельца :madness_icon: + :bleeding_effect_icon_high:",
+            "description": "СЛ:18 накладывает на владельца :bleeding_effect_icon_high:, после убийста или отправлениея противника в сон, пользоватлеь получает эффект 'в тени'",
             "damage": "1d4",
             "damage_mod": 2,
             "weight": "среднее",
@@ -231,14 +245,14 @@ window.weaponsLibrary = {
         "Адские краги": {
             "description": "Дают возможность кастовать заклы типа:глиф и трикветры, Урон от пламенных залклов +2, макс хп-1",
             "damage": "0",
-            "damage_mod": 0,
+            "damage_mod": 2,
             "weight": "двуручное",
             "type": "универсальное"
         },
         "Элегантные перчатки мага": {
             "description": "Дают возможность кастовать заклы типа:глиф и трикветры в зоне доясягаемости дальнего боя, позволяет кастовать глиф и трикветр льда, бонусным действием",
             "damage": "0",
-            "damage_mod": +1,
+            "damage_mod": 1,
             "weight": "среднее",
             "type": "универсальное"
         }
