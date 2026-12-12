@@ -367,11 +367,25 @@ document.getElementById('app').addEventListener('click', (e) => {
         const field = actionBtn.getAttribute('data-field');
         const index = parseInt(actionBtn.getAttribute('data-index'));
         if (char[field] && char[field][index] !== undefined) {
-            let nextStatus = ((char[field][index].status || 0) + 1) % 4;
+            const level = calculateLevel(char.exp);
+            const isActions = field === 'actions';
+            const statusCount = isActions ? 5 : 4; // 0: пусто, 1: ✅, 2: 🧬, 3: 🦠, (для действий 4: 🔥)
+
+            const maxChecks = 5 + ((isActions ? level >= 3 : level >= 4) ? 2 : 0);
+            const maxFires = 1 + (level >= 4 ? 2 : 0);
+
+            let nextStatus = ((char[field][index].status || 0) + 1) % statusCount;
+
             if (nextStatus === 1) {
                 const checkCount = char[field].reduce((c, item) => item.status === 1 ? c + 1 : c, 0);
-                if (checkCount >= 5) nextStatus = 2;
+                if (checkCount >= maxChecks) nextStatus = 2;
             }
+
+            if (isActions && nextStatus === 4) {
+                const fireCount = char[field].reduce((c, item) => item.status === 4 ? c + 1 : c, 0);
+                if (fireCount >= maxFires) nextStatus = 0;
+            }
+
             char[field][index].status = nextStatus;
             render();
         }
