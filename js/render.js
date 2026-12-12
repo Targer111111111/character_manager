@@ -85,11 +85,14 @@ const renderArraySection = (char, field, icon, title, min, max) => {
             const status = item.status || 0;
             const statusIcons = [
                 '<div class="w-3 h-3 border-2 border-[#555] rounded-sm"></div>',
-                '✅', '🔒', '🦠'
+                '✅', '🧬', '🦠', '🔥'
             ];
+            const displayIcon = (field === 'skills' && status === 4)
+                ? statusIcons[0]
+                : (statusIcons[status] || statusIcons[0]);
             statusToggle = `
                 <button data-action="toggle-status" data-field="${field}" data-index="${index}" class="w-6 h-6 sm:w-7 sm:h-7 flex-shrink-0 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#2a2a2a] border border-[#333] rounded transition-colors text-xs sm:text-sm focus:outline-none" title="Сменить статус">
-                    ${statusIcons[status] || statusIcons[0]}
+                    ${displayIcon}
                 </button>
             `;
         }
