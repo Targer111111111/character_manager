@@ -361,8 +361,8 @@ const renderCharacter = () => {
                     ${renderArraySection(char, 'inventory', '🎒', 'Инвентарь', 3, 8)}
                 </div>
                 <div class="flex flex-col gap-8">
-                    ${renderArraySection(char, 'equipment', '⚔️', 'Экипировка', 4, 15)}
-                    ${renderArraySection(char, 'skills', '📖', 'Навыки', 4, 10)}
+                    ${renderArraySection(char, 'equipment', '⚔️', 'Экипировка', 4, 8)}
+                    ${renderArraySection(char, 'skills', '📖', 'Навыки', 4, 15)}
                 </div>
             </div>
 
