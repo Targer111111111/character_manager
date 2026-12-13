@@ -357,11 +357,11 @@ const renderCharacter = () => {
 
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-10 w-full mt-4">
                 <div class="flex flex-col gap-8">
-                    ${renderArraySection(char, 'actions', '⚡', 'Действия', 4, 10)}
+                    ${renderArraySection(char, 'actions', '⚡', 'Действия', 4, 15)}
                     ${renderArraySection(char, 'inventory', '🎒', 'Инвентарь', 3, 8)}
                 </div>
                 <div class="flex flex-col gap-8">
-                    ${renderArraySection(char, 'equipment', '⚔️', 'Экипировка', 4, 10)}
+                    ${renderArraySection(char, 'equipment', '⚔️', 'Экипировка', 4, 15)}
                     ${renderArraySection(char, 'skills', '📖', 'Навыки', 4, 10)}
                 </div>
             </div>
