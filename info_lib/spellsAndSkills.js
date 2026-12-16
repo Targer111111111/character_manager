@@ -192,7 +192,7 @@ Object.assign(window.parsedDndLibrary, {
             },
             "Понижение градуса": {
                 type: "Action",
-                description: "уменьшает урн объекта на 1d4+1 на 1ход",
+                description: "вы реакцией уменьшает урн объекта или сущности на 1d6",
                 actionType: "закл"
             },
             "Повышение градуса": {
@@ -213,7 +213,7 @@ Object.assign(window.parsedDndLibrary, {
             },
             "Прижигание": {
                 type: "Action",
-                description: "снимает :bleeding_effect_icon_high:, наносит 1урн",
+                description: "бонусное, снимает :bleeding_effect_icon_high:x2",
                 actionType: "помощь"
             },
             "Добавка": {
@@ -230,11 +230,11 @@ Object.assign(window.parsedDndLibrary, {
         "Ур3": {
             "Зашивание": {
                 type: "Action",
-                description: "бонусное, СЛ:7 снимает :bleeding_effect_icon_high:",
-                difficulty: 7,
+                description: "снимает все :bleeding_effect_icon_high:",
+                difficulty: 5,
                 actionType: "прием"
             },
-            "Слепой опыт": {
+            "Слепой перекус": {
                 type: "Action",
                 description: "вост 1d4+1хп за каждую позитивный эффект себе или союзнику, снимает все позитивные эффекты"
             },
@@ -255,7 +255,7 @@ Object.assign(window.parsedDndLibrary, {
             },
             "Острый перец": {
                 type: "Action",
-                description: "2ен, 1d4 урн, 5 ходов атаки противника не имеют стихийного эффекта",
+                description: "1d4 урн, 2 хода сущность или растение(или также объекты готовки) не может накладывать любые эффекты",
                 cost: 2,
                 costType: "ен",
                 actionType: "закл"
