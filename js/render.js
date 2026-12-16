@@ -282,9 +282,24 @@ const renderCharacter = () => {
         return '';
     };
 
+    const bodyMod = calculateBodyMod(char.hpCurrent);
+    const bodyTextColor = bodyMod > 0 ? 'text-green-400' : (bodyMod < 0 ? 'text-red-400' : 'text-[#e0e0e0]');
+    const bodyInputClass = numberInputClass.replace('text-[#e0e0e0]', bodyTextColor);
+
     const hiddenStats = Array.isArray(char.hiddenStats) ? char.hiddenStats : DEFAULT_HIDDEN_STATS;
     const isVisible = (key) => !hiddenStats.includes(key);
     const availableToAdd = TOGGLEABLE_STATS.filter(item => hiddenStats.includes(item.key));
+
+    const getStatPreviewValue = (key) => {
+        if (key === 'strength') return formatStatDisplay(char.strength, strBuff) || '0';
+        if (key === 'dexterity') return formatStatDisplay(char.dexterity, dexBuff) || '0';
+        if (key === 'mind') return formatStatDisplay(char.mind, mindBuff) || '0';
+        if (key === 'body') return formatBodyMod(char.hpCurrent);
+        if (key === 'charisma') return DICE_MODIFIER_OPTIONS.includes(char.charisma) ? char.charisma : '0';
+        if (key === 'wisdom') return DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0';
+        if (key === 'cons') return `${char.consCurrent ?? 0}/${char.consMax ?? 0}`;
+        return '-';
+    };
 
     const editBoxBorder = state.isEditingStats ? 'border-dashed border-amber-500/60' : '';
     const renderHideBtn = (key, title) => state.isEditingStats ? `
@@ -312,16 +327,19 @@ const renderCharacter = () => {
         : 'bg-[#232323] hover:bg-[#2e2e2e] border-[#333] hover:border-[#555] text-[#aaa]';
 
     const addMenuHtml = (state.isAddStatMenuOpen && availableToAdd.length > 0) ? `
-        <div id="add-stat-menu" class="absolute left-0 top-full mt-2 z-50 w-52 bg-[#1c1c1c] border border-[#444] rounded-lg shadow-2xl p-1.5 flex flex-col gap-1 animate-[fadeIn_0.15s_ease-out]">
+        <div id="add-stat-menu" class="absolute left-0 top-full mt-2 z-50 w-60 bg-[#1c1c1c] border border-[#444] rounded-lg shadow-2xl p-1.5 flex flex-col gap-1 animate-[fadeIn_0.15s_ease-out]">
             <div class="text-[10px] uppercase tracking-wider text-[#777] px-2 py-1 font-semibold">Добавить на лист</div>
             ${availableToAdd.map(item => `
                 <button
                     data-action="show-stat"
                     data-stat-key="${item.key}"
-                    class="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#2d2d2d] text-sm text-[#e0e0e0] flex items-center justify-between transition-colors"
+                    class="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#2d2d2d] text-sm text-[#e0e0e0] flex items-center justify-between gap-2 transition-colors"
                 >
-                    <span>${item.fullName}</span>
-                    <span class="text-xs font-mono text-[#888]">${item.label}</span>
+                    <span class="flex items-center gap-1.5">
+                        <span>${item.fullName}</span>
+                        <span class="text-[10px] font-mono text-[#777]">${item.label}</span>
+                    </span>
+                    <span data-stat-preview="${item.key}" class="text-xs font-mono font-bold text-[#ccc] bg-[#141414] border border-[#333] px-1.5 py-0.5 rounded">${escapeHTML(getStatPreviewValue(item.key))}</span>
                 </button>
             `).join('')}
         </div>
@@ -400,6 +418,14 @@ const renderCharacter = () => {
                         ${renderHideBtn('mind', 'РЗМ')}
                         <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">РЗМ</span>
                         <input type="text" data-field="mind" value="${formatStatDisplay(char.mind, mindBuff)}" class="${numberInputClass} ${getStatColorClass(mindBuff)} transition-all text-2xl h-10" title="${mindBuff ? (mindBuff > 0 ? '+'+mindBuff : mindBuff) + ' от баффов' : ''}" />
+                    </div>
+                ` : ''}
+
+                ${isVisible('body') ? `
+                    <div class="relative ${statBoxClass} ${editBoxBorder}">
+                        ${renderHideBtn('body', 'ТЕЛ')}
+                        <span class="text-[10px] uppercase tracking-widest text-emerald-400 font-semibold">ТЕЛ</span>
+                        <input type="text" id="body-display" value="${formatBodyMod(char.hpCurrent)}" readonly class="${bodyInputClass} text-2xl h-10 cursor-not-allowed select-none" title="Рассчитывается автоматически от текущего ХП" />
                     </div>
                 ` : ''}
 

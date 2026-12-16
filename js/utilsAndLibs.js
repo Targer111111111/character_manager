@@ -124,6 +124,24 @@ const calculateLevel = (exp) => {
     return 1;
 };
 
+// Расчет модификатора Тело (ТЕЛ) от актуального ХП
+const calculateBodyMod = (hpCurrent) => {
+    if (hpCurrent === '' || hpCurrent === null || hpCurrent === undefined) return 0;
+    const hp = Number(hpCurrent);
+    if (Number.isNaN(hp)) return 0;
+    if (hp > 14) return Math.floor((hp - 14) / 2);
+    if (hp < 10) {
+        const penalty = Math.floor((10 - hp) / 2);
+        return penalty > 0 ? -penalty : 0;
+    }
+    return 0;
+};
+
+const formatBodyMod = (hpCurrent) => {
+    const mod = calculateBodyMod(hpCurrent);
+    return mod > 0 ? `+${mod}` : String(mod);
+};
+
 const getBuffForStat = (char, field) => {
     const map = { strength: 'сил', dexterity: 'лов', mind: 'рзм', hpMax: 'хп', enMax: 'ен' };
     const statName = map[field];
@@ -140,6 +158,7 @@ const getStatTotalByShortName = (char, statShort) => {
     if (s === 'сил') return (parseInt(char.strength) || 0) + getBuffForStat(char, 'strength');
     if (s === 'лов') return (parseInt(char.dexterity) || 0) + getBuffForStat(char, 'dexterity');
     if (s === 'рзм') return (parseInt(char.mind) || 0) + getBuffForStat(char, 'mind');
+    if (s === 'тел') return calculateBodyMod(char.hpCurrent);
     return 0;
 };
 

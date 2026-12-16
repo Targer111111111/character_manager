@@ -4,6 +4,7 @@ const TOGGLEABLE_STATS = [
     { key: 'strength', label: 'СИЛ', fullName: 'Сила' },
     { key: 'dexterity', label: 'ЛОВ', fullName: 'Ловкость' },
     { key: 'mind', label: 'РЗМ', fullName: 'Разум' },
+    { key: 'body', label: 'ТЕЛ', fullName: 'Тело' },
     { key: 'charisma', label: 'ХАР', fullName: 'Харизма' },
     { key: 'wisdom', label: 'МДР', fullName: 'Мудрость' },
     { key: 'cons', label: 'КОНС', fullName: 'Консеквенция' }
