@@ -1,4 +1,4 @@
-const DEFAULT_HIDDEN_STATS = ['cons', 'charisma', 'wisdom'];
+const DEFAULT_HIDDEN_STATS = ['cons', 'charisma', 'body', 'wisdom'];
 
 const TOGGLEABLE_STATS = [
     { key: 'strength', label: 'СИЛ', fullName: 'Сила' },

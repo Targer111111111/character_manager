@@ -373,7 +373,7 @@ const renderCharacter = () => {
 
             <div class="flex flex-wrap gap-4 items-center">
                 <div class="${statBoxClass}">
-                    <span class="text-[10px] uppercase tracking-widest text-red-900/80 font-semibold text-red-400">ХП</span>
+                    <img src="emojis/heart_icon.png" alt="ХП" title="ХП" class="h-5 w-5 object-contain select-none [image-rendering:pixelated]" />
                     <div class="flex items-center gap-1 w-full h-10">
                         <input type="number" data-field="hpCurrent" value="${char.hpCurrent}" class="${numberInputClass} text-lg h-full" />
                         <span class="text-[#555]">/</span>
@@ -381,7 +381,7 @@ const renderCharacter = () => {
                     </div>
                 </div>
                 <div class="${statBoxClass}">
-                    <span class="text-[10px] uppercase tracking-widest text-blue-400 font-semibold">ЕН</span>
+                    <img src="emojis/enerdy_icon.png" alt="ЕН" title="ЕН" class="h-5 w-5 object-contain select-none [image-rendering:pixelated]" />
                     <div class="flex items-center gap-1 w-full h-10">
                         <input type="number" data-field="enCurrent" value="${char.enCurrent}" class="${numberInputClass} text-lg h-full" />
                         <span class="text-[#555]">/</span>
@@ -400,7 +400,7 @@ const renderCharacter = () => {
                 ${isVisible('strength') ? `
                     <div class="relative ${statBoxClass} ${editBoxBorder}">
                         ${renderHideBtn('strength', 'СИЛ')}
-                        <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">СИЛ</span>
+                        <span class="text-[10px] uppercase tracking-widest text-[#ee4444] font-semibold">СИЛ</span>
                         <input type="text" data-field="strength" value="${formatStatDisplay(char.strength, strBuff)}" class="${numberInputClass} ${getStatColorClass(strBuff)} transition-all text-2xl h-10" title="${strBuff ? (strBuff > 0 ? '+'+strBuff : strBuff) + ' от баффов' : ''}" />
                     </div>
                 ` : ''}
@@ -408,7 +408,7 @@ const renderCharacter = () => {
                 ${isVisible('dexterity') ? `
                     <div class="relative ${statBoxClass} ${editBoxBorder}">
                         ${renderHideBtn('dexterity', 'ЛОВ')}
-                        <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">ЛОВ</span>
+                        <span class="text-[10px] uppercase tracking-widest text-[#f0b845] font-semibold">ЛОВ</span>
                         <input type="text" data-field="dexterity" value="${formatStatDisplay(char.dexterity, dexBuff)}" class="${numberInputClass} ${getStatColorClass(dexBuff)} transition-all text-2xl h-10" title="${dexBuff ? (dexBuff > 0 ? '+'+dexBuff : dexBuff) + ' от баффов' : ''}" />
                     </div>
                 ` : ''}
@@ -416,7 +416,7 @@ const renderCharacter = () => {
                 ${isVisible('mind') ? `
                     <div class="relative ${statBoxClass} ${editBoxBorder}">
                         ${renderHideBtn('mind', 'РЗМ')}
-                        <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">РЗМ</span>
+                        <span class="text-[10px] uppercase tracking-widest text-[#e472da] font-semibold">РЗМ</span>
                         <input type="text" data-field="mind" value="${formatStatDisplay(char.mind, mindBuff)}" class="${numberInputClass} ${getStatColorClass(mindBuff)} transition-all text-2xl h-10" title="${mindBuff ? (mindBuff > 0 ? '+'+mindBuff : mindBuff) + ' от баффов' : ''}" />
                     </div>
                 ` : ''}
@@ -432,7 +432,7 @@ const renderCharacter = () => {
                 ${isVisible('charisma') ? `
                     <div class="relative ${statBoxClass} ${editBoxBorder}">
                         ${renderHideBtn('charisma', 'ХАР')}
-                        <span class="text-[10px] uppercase tracking-widest text-pink-400 font-semibold">ХАР</span>
+                        <span class="text-[10px] uppercase tracking-widest text-[#e43b8f] font-semibold">ХАР</span>
                         <select data-field="charisma" class="${numberInputClass} text-base h-10 cursor-pointer px-1">
                             ${renderDiceOptions(char.charisma)}
                         </select>
