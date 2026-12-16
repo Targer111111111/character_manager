@@ -5,6 +5,26 @@ const updateSearchResults = () => {
     resultsBox.innerHTML = renderSearchResultsHTML(state.searchQuery, char);
 };
 
+const updateBodyDisplay = () => {
+    const char = state.characters.find(c => c.id === state.currentCharacterId);
+    if (!char) return;
+
+    const mod = calculateBodyMod(char.hpCurrent);
+    const formatted = formatBodyMod(char.hpCurrent);
+
+    const bodyInput = document.getElementById('body-display');
+    if (bodyInput) {
+        bodyInput.value = formatted;
+        bodyInput.classList.remove('text-green-400', 'text-red-400', 'text-[#e0e0e0]');
+        bodyInput.classList.add(mod > 0 ? 'text-green-400' : (mod < 0 ? 'text-red-400' : 'text-[#e0e0e0]'));
+    }
+
+    const bodyPreview = document.querySelector('#add-stat-menu [data-stat-preview="body"]');
+    if (bodyPreview) {
+        bodyPreview.textContent = formatted;
+    }
+};
+
 const updateActionDisplays = () => {
     const char = state.characters.find(c => c.id === state.currentCharacterId);
     if (!char) return;
@@ -272,7 +292,11 @@ document.getElementById('app').addEventListener('input', (e) => {
         else if (e.target.type === 'number') {
             char[field] = value === '' ? '' : Number(value);
             
-            if (field === 'exp') {
+            if (field === 'hpCurrent') {
+                updateBodyDisplay();
+                updateActionDisplays();
+            }
+            else if (field === 'exp') {
                 const oldLevel = char.level || 1;
                 const newLevel = calculateLevel(char.exp);
                 
@@ -312,6 +336,11 @@ document.getElementById('app').addEventListener('wheel', (e) => {
         let value = (Number(e.target.value) || 0) + (e.deltaY < 0 ? 1 : (e.deltaY > 0 ? -1 : 0));
         e.target.value = value;
         char[field] = value - getBuffForStat(char, field);
+
+        if (field === 'hpCurrent') {
+            updateBodyDisplay();
+            updateActionDisplays();
+        }
     }
 }, { passive: false });
 
