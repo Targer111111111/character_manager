@@ -182,7 +182,7 @@ const renderArraySection = (char, field, icon, title, min, max) => {
             
             return `
                 <div class="flex items-center gap-1 sm:gap-2 w-full">
-                    <span class="text-[#555] font-mono text-xs w-3 sm:w-4 flex-shrink-0">${index + 1}.</span>
+                    <span class="text-[#555] font-mono text-xs w-5 flex-shrink-0 text-center">${index + 1}.</span>
                     ${statusToggle}
                     <div class="tooltip-container">
                         <input type="text" data-field="${field}" data-index="${index}" data-subfield="name" ${wasMatchedAttr} value="${escapeHTML(textVal)}" placeholder="${title}..." class="${listInputClass} ${matchedClass}" />
@@ -224,7 +224,7 @@ const renderArraySection = (char, field, icon, title, min, max) => {
 
         return `
             <div class="flex items-center gap-1 sm:gap-2 w-full">
-                <span class="text-[#555] font-mono text-xs w-3 sm:w-4 flex-shrink-0 text-center">${indexDisplay}</span>
+                <span class="text-[#555] font-mono text-xs w-5 flex-shrink-0 text-center">${indexDisplay}</span>
                 ${statusToggle}
                 <div class="tooltip-container">
                     <input type="text" data-field="${field}" data-index="${index}" ${isComplexObj ? 'data-subfield="name"' : ''} value="${escapeHTML(textVal)}" placeholder="${title}..." class="${listInputClass} ${matchedClass}" />
@@ -282,6 +282,51 @@ const renderCharacter = () => {
         return '';
     };
 
+    const hiddenStats = Array.isArray(char.hiddenStats) ? char.hiddenStats : DEFAULT_HIDDEN_STATS;
+    const isVisible = (key) => !hiddenStats.includes(key);
+    const availableToAdd = TOGGLEABLE_STATS.filter(item => hiddenStats.includes(item.key));
+
+    const editBoxBorder = state.isEditingStats ? 'border-dashed border-amber-500/60' : '';
+    const renderHideBtn = (key, title) => state.isEditingStats ? `
+        <button
+            data-action="hide-stat"
+            data-stat-key="${key}"
+            class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-900/90 hover:bg-red-700 text-red-100 border border-red-500/70 flex items-center justify-center text-xs font-bold shadow-md transition-transform active:scale-90 z-10"
+            title="Убрать ${title}"
+        >×</button>
+    ` : '';
+
+    const renderDiceOptions = (currentVal) => {
+        const val = DICE_MODIFIER_OPTIONS.includes(currentVal) ? currentVal : '0';
+        return DICE_MODIFIER_OPTIONS.map(opt =>
+            `<option value="${opt}" ${val === opt ? 'selected' : ''}>${opt}</option>`
+        ).join('');
+    };
+
+    const editBtnClass = state.isEditingStats
+        ? 'bg-amber-900/50 border-amber-500 text-amber-300'
+        : 'bg-[#232323] hover:bg-[#2e2e2e] border-[#333] hover:border-[#555] text-[#aaa]';
+
+    const addBtnClass = state.isAddStatMenuOpen
+        ? 'bg-[#3b3b3b] border-[#666] text-white'
+        : 'bg-[#232323] hover:bg-[#2e2e2e] border-[#333] hover:border-[#555] text-[#aaa]';
+
+    const addMenuHtml = (state.isAddStatMenuOpen && availableToAdd.length > 0) ? `
+        <div id="add-stat-menu" class="absolute left-0 top-full mt-2 z-50 w-52 bg-[#1c1c1c] border border-[#444] rounded-lg shadow-2xl p-1.5 flex flex-col gap-1 animate-[fadeIn_0.15s_ease-out]">
+            <div class="text-[10px] uppercase tracking-wider text-[#777] px-2 py-1 font-semibold">Добавить на лист</div>
+            ${availableToAdd.map(item => `
+                <button
+                    data-action="show-stat"
+                    data-stat-key="${item.key}"
+                    class="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#2d2d2d] text-sm text-[#e0e0e0] flex items-center justify-between transition-colors"
+                >
+                    <span>${item.fullName}</span>
+                    <span class="text-xs font-mono text-[#888]">${item.label}</span>
+                </button>
+            `).join('')}
+        </div>
+    ` : '';
+
     return `
         <div class="w-full max-w-7xl flex flex-col gap-6 animate-[fadeIn_0.5s_ease-out]">
             <div class="w-full max-w-2xl relative flex items-center group">
@@ -333,24 +378,77 @@ const renderCharacter = () => {
                         <input type="number" value="10" readonly class="${numberInputClass} text-lg h-full opacity-70 cursor-not-allowed select-none" title="Максимальный стресс зафиксирован на 10" />
                     </div>
                 </div>
-                <div class="${statBoxClass}">
-                    <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">СИЛ</span>
-                    <input type="text" data-field="strength" value="${formatStatDisplay(char.strength, strBuff)}" class="${numberInputClass} ${getStatColorClass(strBuff)} transition-all text-2xl h-10" title="${strBuff ? (strBuff > 0 ? '+'+strBuff : strBuff) + ' от баффов' : ''}" />
-                </div>
-                <div class="${statBoxClass}">
-                    <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">ЛОВ</span>
-                    <input type="text" data-field="dexterity" value="${formatStatDisplay(char.dexterity, dexBuff)}" class="${numberInputClass} ${getStatColorClass(dexBuff)} transition-all text-2xl h-10" title="${dexBuff ? (dexBuff > 0 ? '+'+dexBuff : dexBuff) + ' от баффов' : ''}" />
-                </div>
-                <div class="${statBoxClass}">
-                    <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">РЗМ</span>
-                    <input type="text" data-field="mind" value="${formatStatDisplay(char.mind, mindBuff)}" class="${numberInputClass} ${getStatColorClass(mindBuff)} transition-all text-2xl h-10" title="${mindBuff ? (mindBuff > 0 ? '+'+mindBuff : mindBuff) + ' от баффов' : ''}" />
-                </div>
-                <div class="${statBoxClass}">
-                    <span class="text-[10px] uppercase tracking-widest text-amber-400 font-semibold">КОНС</span>
-                    <div class="flex items-center gap-1 w-full h-10">
-                        <input type="number" data-field="consCurrent" value="${char.consCurrent ?? 0}" class="${numberInputClass} text-lg h-full" />
-                        <span class="text-[#555]">/</span>
-                        <input type="number" data-field="consMax" value="${char.consMax ?? 0}" class="${numberInputClass} text-lg h-full opacity-70" />
+
+                ${isVisible('strength') ? `
+                    <div class="relative ${statBoxClass} ${editBoxBorder}">
+                        ${renderHideBtn('strength', 'СИЛ')}
+                        <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">СИЛ</span>
+                        <input type="text" data-field="strength" value="${formatStatDisplay(char.strength, strBuff)}" class="${numberInputClass} ${getStatColorClass(strBuff)} transition-all text-2xl h-10" title="${strBuff ? (strBuff > 0 ? '+'+strBuff : strBuff) + ' от баффов' : ''}" />
+                    </div>
+                ` : ''}
+
+                ${isVisible('dexterity') ? `
+                    <div class="relative ${statBoxClass} ${editBoxBorder}">
+                        ${renderHideBtn('dexterity', 'ЛОВ')}
+                        <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">ЛОВ</span>
+                        <input type="text" data-field="dexterity" value="${formatStatDisplay(char.dexterity, dexBuff)}" class="${numberInputClass} ${getStatColorClass(dexBuff)} transition-all text-2xl h-10" title="${dexBuff ? (dexBuff > 0 ? '+'+dexBuff : dexBuff) + ' от баффов' : ''}" />
+                    </div>
+                ` : ''}
+
+                ${isVisible('mind') ? `
+                    <div class="relative ${statBoxClass} ${editBoxBorder}">
+                        ${renderHideBtn('mind', 'РЗМ')}
+                        <span class="text-[10px] uppercase tracking-widest text-[#888] font-semibold">РЗМ</span>
+                        <input type="text" data-field="mind" value="${formatStatDisplay(char.mind, mindBuff)}" class="${numberInputClass} ${getStatColorClass(mindBuff)} transition-all text-2xl h-10" title="${mindBuff ? (mindBuff > 0 ? '+'+mindBuff : mindBuff) + ' от баффов' : ''}" />
+                    </div>
+                ` : ''}
+
+                ${isVisible('charisma') ? `
+                    <div class="relative ${statBoxClass} ${editBoxBorder}">
+                        ${renderHideBtn('charisma', 'ХАР')}
+                        <span class="text-[10px] uppercase tracking-widest text-pink-400 font-semibold">ХАР</span>
+                        <select data-field="charisma" class="${numberInputClass} text-base h-10 cursor-pointer px-1">
+                            ${renderDiceOptions(char.charisma)}
+                        </select>
+                    </div>
+                ` : ''}
+
+                ${isVisible('wisdom') ? `
+                    <div class="relative ${statBoxClass} ${editBoxBorder}">
+                        ${renderHideBtn('wisdom', 'МДР')}
+                        <span class="text-[10px] uppercase tracking-widest text-teal-400 font-semibold">МДР</span>
+                        <select data-field="wisdom" class="${numberInputClass} text-base h-10 cursor-pointer px-1">
+                            ${renderDiceOptions(char.wisdom)}
+                        </select>
+                    </div>
+                ` : ''}
+
+                ${isVisible('cons') ? `
+                    <div class="relative ${statBoxClass} ${editBoxBorder}">
+                        ${renderHideBtn('cons', 'КОНС')}
+                        <span class="text-[10px] uppercase tracking-widest text-amber-400 font-semibold">КОНС</span>
+                        <div class="flex items-center gap-1 w-full h-10">
+                            <input type="number" data-field="consCurrent" value="${char.consCurrent ?? 0}" class="${numberInputClass} text-lg h-full" />
+                            <span class="text-[#555]">/</span>
+                            <input type="number" data-field="consMax" value="${char.consMax ?? 0}" class="${numberInputClass} text-lg h-full opacity-70" />
+                        </div>
+                    </div>
+                ` : ''}
+
+                <div class="flex flex-col gap-2 h-24 justify-center">
+                    <button
+                        data-action="toggle-edit-stats"
+                        class="w-10 h-11 rounded-lg border flex items-center justify-center transition-all active:scale-95 text-sm ${editBtnClass}"
+                        title="${state.isEditingStats ? 'Завершить редактирование' : 'Убрать модификаторы / КОНС'}"
+                    >✏️</button>
+                    <div id="add-stat-wrapper" class="relative">
+                        <button
+                            data-action="toggle-add-stat-menu"
+                            ${availableToAdd.length === 0 ? 'disabled' : ''}
+                            class="w-10 h-11 rounded-lg border flex items-center justify-center transition-all active:scale-95 text-sm disabled:opacity-30 disabled:cursor-not-allowed ${addBtnClass}"
+                            title="${availableToAdd.length > 0 ? 'Добавить модификатор / КОНС' : 'Все модификаторы уже на листе'}"
+                        >➕</button>
+                        ${addMenuHtml}
                     </div>
                 </div>
             </div>
@@ -361,7 +459,7 @@ const renderCharacter = () => {
                     ${renderArraySection(char, 'inventory', '🎒', 'Инвентарь', 3, 8)}
                 </div>
                 <div class="flex flex-col gap-8">
-                    ${renderArraySection(char, 'equipment', '⚔️', 'Экипировка', 4, 8)}
+                    ${renderArraySection(char, 'equipment', '⚔️', 'Экипировка', 4, 10)}
                     ${renderArraySection(char, 'skills', '📖', 'Навыки', 4, 15)}
                 </div>
             </div>

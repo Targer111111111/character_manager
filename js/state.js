@@ -1,3 +1,16 @@
+const DEFAULT_HIDDEN_STATS = ['cons', 'charisma', 'wisdom'];
+
+const TOGGLEABLE_STATS = [
+    { key: 'strength', label: 'СИЛ', fullName: 'Сила' },
+    { key: 'dexterity', label: 'ЛОВ', fullName: 'Ловкость' },
+    { key: 'mind', label: 'РЗМ', fullName: 'Разум' },
+    { key: 'charisma', label: 'ХАР', fullName: 'Харизма' },
+    { key: 'wisdom', label: 'МДР', fullName: 'Мудрость' },
+    { key: 'cons', label: 'КОНС', fullName: 'Консеквенция' }
+];
+
+const DICE_MODIFIER_OPTIONS = ['0', '1d4', '1d4+2', '2d4', '1d6', '2d6', '1d8', '1d10'];
+
 const createDefaultCharacter = () => ({
     id: Date.now().toString() + Math.random().toString(36).substring(2, 9),
     name: 'Неизвестный Герой',
@@ -8,6 +21,8 @@ const createDefaultCharacter = () => ({
     strength: '0', 
     dexterity: '0',
     mind: '0',
+    charisma: '0',
+    wisdom: '0',
     hpCurrent: 20,
     hpMax: 20,
     enCurrent: 10,
@@ -16,6 +31,7 @@ const createDefaultCharacter = () => ({
     strsMax: 10,
     consCurrent: 0,
     consMax: 0,
+    hiddenStats: [...DEFAULT_HIDDEN_STATS],
     personality: '',
     notes: '',
     skills: Array.from({length: 4}, () => ({name: '', val: '', status: 0})),
@@ -30,7 +46,19 @@ const createDefaultCharacter = () => ({
 const loadLocalCharacters = () => {
     try {
         const saved = localStorage.getItem('dndCharactersSave');
-        if (saved) return JSON.parse(saved);
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                return parsed.map(char => ({
+                    ...char,
+                    charisma: DICE_MODIFIER_OPTIONS.includes(char.charisma) ? char.charisma : '0',
+                    wisdom: DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0',
+                    consCurrent: char.consCurrent ?? 0,
+                    consMax: char.consMax ?? 0,
+                    hiddenStats: Array.isArray(char.hiddenStats) ? char.hiddenStats : [...DEFAULT_HIDDEN_STATS]
+                }));
+            }
+        }
     } catch (e) { console.error('Ошибка загрузки', e); }
     return [createDefaultCharacter()];
 };
@@ -42,7 +70,9 @@ const state = {
     errorMsg: null,
     showBuffs: false,
     isSearchOpen: false,
-    searchQuery: ''
+    searchQuery: '',
+    isEditingStats: false,
+    isAddStatMenuOpen: false
 };
 
 state.currentCharacterId = state.characters[0].id;
@@ -131,6 +161,8 @@ const handleImport = (file) => {
                     path: char.path || '', 
                     level: char.level ?? 1,
                     exp: char.exp ?? 0,
+                    charisma: DICE_MODIFIER_OPTIONS.includes(char.charisma) ? char.charisma : '0',
+                    wisdom: DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0',
                     hpCurrent: char.hpCurrent ?? 20,
                     hpMax: char.hpMax ?? 20,
                     enCurrent: char.enCurrent ?? 10,
@@ -139,6 +171,7 @@ const handleImport = (file) => {
                     strsMax: char.strsMax ?? 10,
                     consCurrent: char.consCurrent ?? 0,
                     consMax: char.consMax ?? 0,
+                    hiddenStats: Array.isArray(char.hiddenStats) ? char.hiddenStats : [...DEFAULT_HIDDEN_STATS],
                     personality: char.personality || '',
                     notes: char.notes || '',
                     skills: migrateArray(char.skills, 4, 'complex'),
@@ -152,6 +185,8 @@ const handleImport = (file) => {
                 
                 state.characters = sanitizedData;
                 state.currentCharacterId = sanitizedData.length > 0 ? sanitizedData[0].id : null;
+                state.isEditingStats = false;
+                state.isAddStatMenuOpen = false;
                 render();
             } else {
                 showError("Неверный формат файла. Ожидался список.");
@@ -168,6 +203,8 @@ const handleCreateNew = () => {
     state.characters.push(newChar);
     state.currentCharacterId = newChar.id;
     state.isModalOpen = false;
+    state.isEditingStats = false;
+    state.isAddStatMenuOpen = false;
     render();
 };
 
@@ -179,5 +216,7 @@ const handleDelete = (id) => {
     if (state.characters.length === 0) {
         state.isModalOpen = false;
     }
+    state.isEditingStats = false;
+    state.isAddStatMenuOpen = false;
     render();
 };
