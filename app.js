@@ -110,10 +110,18 @@ document.addEventListener('keydown', (e) => {
         return;
     }
 
-    if (e.key === 'Escape' && state.isSearchOpen) {
-        state.isSearchOpen = false;
-        render();
-        return;
+    if (e.key === 'Escape') {
+        if (state.isSearchOpen) {
+            state.isSearchOpen = false;
+            render();
+            return;
+        }
+        if (state.isAddStatMenuOpen || state.isEditingStats) {
+            state.isAddStatMenuOpen = false;
+            state.isEditingStats = false;
+            render();
+            return;
+        }
     }
 
     if (e.shiftKey && e.code === 'KeyX') {
@@ -321,7 +329,27 @@ document.getElementById('app').addEventListener('change', (e) => {
             render();
         }
     } else if (['INPUT', 'SELECT'].includes(e.target.tagName)) {
+        const field = e.target.getAttribute('data-field');
+        const index = e.target.getAttribute('data-index');
+        if (e.target.tagName === 'SELECT' && field && index === null) {
+            const char = state.characters.find(c => c.id === state.currentCharacterId);
+            if (char) char[field] = e.target.value;
+        }
         render();
+    }
+});
+
+// Закрытие выпадающего меню добавления модификаторов при клике вне него
+document.addEventListener('click', (e) => {
+    if (state.isAddStatMenuOpen && !e.target.closest('#add-stat-wrapper')) {
+        state.isAddStatMenuOpen = false;
+        const menu = document.getElementById('add-stat-menu');
+        if (menu) menu.remove();
+        const addBtn = document.querySelector('[data-action="toggle-add-stat-menu"]');
+        if (addBtn) {
+            addBtn.classList.remove('bg-[#3b3b3b]', 'border-[#666]', 'text-white');
+            addBtn.classList.add('bg-[#232323]', 'hover:bg-[#2e2e2e]', 'border-[#333]', 'hover:border-[#555]', 'text-[#aaa]');
+        }
     }
 });
 
@@ -353,6 +381,33 @@ document.getElementById('app').addEventListener('click', (e) => {
         }
         updateSearchResults();
     }
+    else if (action === 'toggle-edit-stats') {
+        state.isEditingStats = !state.isEditingStats;
+        state.isAddStatMenuOpen = false;
+        render();
+    }
+    else if (action === 'toggle-add-stat-menu' && char) {
+        if (!Array.isArray(char.hiddenStats)) char.hiddenStats = [...DEFAULT_HIDDEN_STATS];
+        const hasHidden = TOGGLEABLE_STATS.some(item => char.hiddenStats.includes(item.key));
+        state.isAddStatMenuOpen = hasHidden ? !state.isAddStatMenuOpen : false;
+        render();
+    }
+    else if (action === 'hide-stat' && char) {
+        const key = actionBtn.getAttribute('data-stat-key');
+        if (!Array.isArray(char.hiddenStats)) char.hiddenStats = [...DEFAULT_HIDDEN_STATS];
+        if (key && !char.hiddenStats.includes(key)) {
+            char.hiddenStats.push(key);
+        }
+        render();
+    }
+    else if (action === 'show-stat' && char) {
+        const key = actionBtn.getAttribute('data-stat-key');
+        if (!Array.isArray(char.hiddenStats)) char.hiddenStats = [...DEFAULT_HIDDEN_STATS];
+        char.hiddenStats = char.hiddenStats.filter(k => k !== key);
+        const stillHidden = TOGGLEABLE_STATS.some(item => char.hiddenStats.includes(item.key));
+        if (!stillHidden) state.isAddStatMenuOpen = false;
+        render();
+    }
     else if (action === 'open-modal') { state.isModalOpen = true; render(); }
     else if (action === 'close-modal') { state.isModalOpen = false; render(); }
     else if (action === 'create-new') handleCreateNew();
@@ -360,6 +415,8 @@ document.getElementById('app').addEventListener('click', (e) => {
     else if (action === 'select-char') {
         state.currentCharacterId = actionBtn.getAttribute('data-id');
         state.isModalOpen = false;
+        state.isEditingStats = false;
+        state.isAddStatMenuOpen = false;
         render();
     }
     else if (action === 'toggle-buffs') { state.showBuffs = !state.showBuffs; render(); }
