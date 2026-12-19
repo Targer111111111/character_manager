@@ -227,15 +227,11 @@ const getRestConfig = (restType) => {
 // Математика характеристик и уровней
 const calculateLevel = (exp) => {
     const e = Number(exp) || 0;
-    if (e >= 8000) return 12;
-    if (e >= 6000) return 11;
-    if (e >= 4800) return 10;
-    if (e >= 4000) return 9;
-    if (e >= 3500) return 8;
-    if (e >= 3000) return 7;
-    if (e >= 2600) return 6;
-    if (e >= 2000) return 5;
-    if (e >= 1200) return 4;
+    if (e >= 4600) return 8;
+    if (e >= 3800) return 7;
+    if (e >= 3000) return 6;
+    if (e >= 2200) return 5;
+    if (e >= 1400) return 4;
     if (e >= 800) return 3;
     if (e >= 300) return 2;
     return 1;
