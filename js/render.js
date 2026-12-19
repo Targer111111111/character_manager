@@ -615,7 +615,7 @@ const computeRestPreviewData = (char) => {
     const regenEn = Number(regen.en) || 0;
 
     const hpCycles = Math.max(0, (cfg.baseHp + regenHp) * mult);
-    const campfireHp = state.restCampfire ? 2 : 0;
+    const campfireHp = (cfg.allowCampfire && state.restCampfire) ? 2 : 0;
     const totalHp = hpCycles + campfireHp;
 
     const flatEnTotal = (cfg.baseEnFlat + regenEn) * mult;
@@ -644,15 +644,35 @@ const renderRestModal = () => {
     const ticks = [1, 2, 3, 4, 5, 6].map(n => `<span>${n * p.cfg.hoursPerStep}ч</span>`).join('');
     const hasRegenBonus = p.regenHp !== 0 || p.regenEn !== 0;
 
+    const heartIcon = '<img src="emojis/heart_icon.png" alt="ХП" class="inline-block h-3.5 w-3.5 align-text-bottom mx-0.5 [image-rendering:pixelated]" />';
+    const energyIcon = '<img src="emojis/enerdy_icon.png" alt="ЕН" class="inline-block h-3.5 w-3.5 align-text-bottom mx-0.5 [image-rendering:pixelated]" />';
+
     return `
         <div data-rest-backdrop="true" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <div class="bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] overflow-hidden flex flex-col animate-[fadeIn_0.15s_ease-out]">
-                <div class="p-4 border-b border-[#333] flex justify-between items-center bg-[#232323]">
+            <div class="bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] flex flex-col animate-[fadeIn_0.15s_ease-out]">
+                <div class="p-4 border-b border-[#333] flex justify-between items-center bg-[#232323] rounded-t-xl">
                     <div class="flex items-center gap-2">
                         <span class="text-lg">🌙</span>
                         <h2 class="text-lg font-semibold text-[#e0e0e0]">Отдохнуть?</h2>
                     </div>
-                    <button data-action="close-rest" class="p-1.5 hover:bg-[#333] rounded-md transition-colors text-[#888] hover:text-[#eee]" title="Закрыть">❌</button>
+                    <div class="flex items-center gap-2">
+                        <div class="relative group">
+                            <button
+                                type="button"
+                                class="w-7 h-7 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#333] border border-[#444] rounded text-[11px] font-bold font-mono tracking-tighter text-[#aaa] hover:text-white transition-colors focus:outline-none focus:border-indigo-400"
+                                title="Стратегия отдыха"
+                            >???</button>
+                            <div class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-150 absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-3rem)] bg-[#161616] border border-[#444] rounded-lg p-3 shadow-2xl text-xs text-[#d4d4d4] leading-relaxed z-20 pointer-events-none flex flex-col gap-1.5 text-left">
+                                <div class="font-semibold text-white text-[13px] border-b border-[#333] pb-1">Стратегия отдыха</div>
+                                <p><b class="text-[#eee]">Мелкий:</b> без регена статов; доступны крафт, предметы и действия отдыха.</p>
+                                <p><b class="text-[#eee]">Средний (12ч):</b> +2${heartIcon} (+2${heartIcon} с костром) и +1d4${energyIcon}. Нужен сторож.</p>
+                                <p><b class="text-[#eee]">Большой (12ч):</b> только в полностью безопасном месте. +5${heartIcon} и +1d4+2${energyIcon}, доступны неактивные навыки и действия.</p>
+                                <p class="pt-1 border-t border-[#2c2c2c]"><b class="text-red-300">Сутки без сна:</b> −5${energyIcon} и проверка РЗМ (СЛ 5 + 3/сут) — провал даёт случайную псих. болезнь.</p>
+                                <p><b class="text-amber-300">Опасность (0–4):</b> от мастера (0 — абсолютно безопасно, 4 — отдых невозможен).</p>
+                            </div>
+                        </div>
+                        <button data-action="close-rest" class="p-1.5 hover:bg-[#333] rounded-md transition-colors text-[#888] hover:text-[#eee]" title="Закрыть">❌</button>
+                    </div>
                 </div>
 
                 <div class="p-4 flex flex-col gap-4">
@@ -668,7 +688,7 @@ const renderRestModal = () => {
                         </button>
                         <button data-action="set-rest-type" data-rest-type="long" class="p-3 rounded-lg border text-left transition-all flex flex-col gap-1 ${longBtnClass}">
                             <span class="font-semibold text-sm">Большой</span>
-                            <span class="text-[11px] opacity-80 font-mono">3 ХП, 1d4+2 ЕН / 24ч</span>
+                            <span class="text-[11px] opacity-80 font-mono">5 ХП, 1d4+2 ЕН / 12ч</span>
                         </button>
                     </div>
 
@@ -691,16 +711,18 @@ const renderRestModal = () => {
                         </div>
                     </div>
 
-                    <label class="flex items-center gap-3 bg-[#181818] hover:bg-[#202020] border border-[#2d2d2d] rounded-lg px-3 py-2.5 cursor-pointer select-none transition-colors">
-                        <input
-                            type="checkbox"
-                            id="rest-campfire-checkbox"
-                            ${state.restCampfire ? 'checked' : ''}
-                            class="w-4 h-4 accent-amber-500 cursor-pointer rounded"
-                        />
-                        <span class="text-sm text-[#ddd] flex-1">🔥 У нас есть костер</span>
-                        <span class="text-xs font-mono text-amber-400 font-semibold">+2 ХП</span>
-                    </label>
+                    ${p.cfg.allowCampfire ? `
+                        <label class="flex items-center gap-3 bg-[#181818] hover:bg-[#202020] border border-[#2d2d2d] rounded-lg px-3 py-2.5 cursor-pointer select-none transition-colors">
+                            <input
+                                type="checkbox"
+                                id="rest-campfire-checkbox"
+                                ${state.restCampfire ? 'checked' : ''}
+                                class="w-4 h-4 accent-amber-500 cursor-pointer rounded"
+                            />
+                            <span class="text-sm text-[#ddd] flex-1">🔥 У нас есть костер</span>
+                            <span class="text-xs font-mono text-amber-400 font-semibold">+2 ХП</span>
+                        </label>
+                    ` : ''}
 
                     <div class="bg-[#161616] border border-[#333] rounded-lg p-3 flex flex-col gap-1.5">
                         <div class="flex items-center justify-between text-xs text-[#888]">
@@ -717,7 +739,7 @@ const renderRestModal = () => {
                     </div>
                 </div>
 
-                <div class="p-3 border-t border-[#333] bg-[#232323] flex gap-2">
+                <div class="p-3 border-t border-[#333] bg-[#232323] flex gap-2 rounded-b-xl">
                     <button data-action="close-rest" class="flex-1 py-2.5 bg-[#2a2a2a] hover:bg-[#333] text-[#ccc] rounded-md transition-colors font-medium text-sm border border-[#3a3a3a]">
                         Отмена
                     </button>
