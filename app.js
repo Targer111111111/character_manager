@@ -492,10 +492,11 @@ document.getElementById('app').addEventListener('click', (e) => {
         state.isRestModalOpen = false;
         render();
     }
-    else if (action === 'set-rest-type') {
+  else if (action === 'set-rest-type') {
         const nextType = actionBtn.getAttribute('data-rest-type');
         if (nextType === 'medium' || nextType === 'long') {
             state.restType = nextType;
+            if (nextType === 'long') state.restCampfire = false;
             render();
         }
     }
