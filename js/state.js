@@ -1,4 +1,4 @@
-const DEFAULT_HIDDEN_STATS = ['cons', 'charisma', 'body', 'wisdom'];
+const DEFAULT_HIDDEN_STATS = ['cons', 'charisma', 'wisdom'];
 
 const TOGGLEABLE_STATS = [
     { key: 'strength', label: 'СИЛ', fullName: 'Сила' },
@@ -32,6 +32,7 @@ const createDefaultCharacter = () => ({
     strsMax: 10,
     consCurrent: 0,
     consMax: 0,
+    regenCurrent: { hp: 0, en: 0 },
     hiddenStats: [...DEFAULT_HIDDEN_STATS],
     personality: '',
     notes: '',
@@ -50,14 +51,23 @@ const loadLocalCharacters = () => {
         if (saved) {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed) && parsed.length > 0) {
-                return parsed.map(char => ({
-                    ...char,
-                    charisma: DICE_MODIFIER_OPTIONS.includes(char.charisma) ? char.charisma : '0',
-                    wisdom: DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0',
-                    consCurrent: char.consCurrent ?? 0,
-                    consMax: char.consMax ?? 0,
-                    hiddenStats: Array.isArray(char.hiddenStats) ? char.hiddenStats : [...DEFAULT_HIDDEN_STATS]
-                }));
+                return parsed.map(char => {
+                    const normalized = {
+                        ...char,
+                        charisma: DICE_MODIFIER_OPTIONS.includes(char.charisma) ? char.charisma : '0',
+                        wisdom: DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0',
+                        consCurrent: char.consCurrent ?? 0,
+                        consMax: char.consMax ?? 0,
+                        regenCurrent: char.regenCurrent && typeof char.regenCurrent === 'object'
+                            ? { hp: Number(char.regenCurrent.hp) || 0, en: Number(char.regenCurrent.en) || 0 }
+                            : { hp: 0, en: 0 },
+                        hiddenStats: Array.isArray(char.hiddenStats) ? char.hiddenStats : [...DEFAULT_HIDDEN_STATS]
+                    };
+                    if (typeof recalculateCharRegen === 'function') {
+                        recalculateCharRegen(normalized);
+                    }
+                    return normalized;
+                });
             }
         }
     } catch (e) { console.error('Ошибка загрузки', e); }
@@ -68,7 +78,12 @@ const state = {
     characters: loadLocalCharacters(),
     currentCharacterId: null,
     isModalOpen: false,
+    isRestModalOpen: false,
+    restType: 'medium',
+    restMultiplier: 1,
+    restCampfire: false,
     errorMsg: null,
+    toastMsg: null,
     showBuffs: false,
     isSearchOpen: false,
     searchQuery: '',
@@ -78,17 +93,34 @@ const state = {
 
 state.currentCharacterId = state.characters[0].id;
 
+let errorTimer = null;
+let toastTimer = null;
+
 const showError = (msg) => {
     state.errorMsg = msg;
+    if (errorTimer) clearTimeout(errorTimer);
     render();
-    setTimeout(() => {
+    errorTimer = setTimeout(() => {
         state.errorMsg = null;
         render();
     }, 3000);
 };
 
+const showToast = (msg) => {
+    state.toastMsg = msg;
+    if (toastTimer) clearTimeout(toastTimer);
+    render();
+    toastTimer = setTimeout(() => {
+        state.toastMsg = null;
+        render();
+    }, 4500);
+};
+
 const handleExport = async () => {
     try {
+        if (typeof recalculateCharRegen === 'function') {
+            state.characters.forEach(c => recalculateCharRegen(c));
+        }
         const dataStr = JSON.stringify(state.characters, null, 2);
         const blob = new Blob([dataStr], { type: 'application/json' });
         const suggestedName = 'characterSaveList.json';
@@ -156,38 +188,46 @@ const handleImport = (file) => {
         try {
             const importedData = JSON.parse(event.target.result);
             if (Array.isArray(importedData)) {
-                const sanitizedData = importedData.map(char => ({
-                    ...char,
-                    race: char.race || '',
-                    path: char.path || '', 
-                    level: char.level ?? 1,
-                    exp: char.exp ?? 0,
-                    charisma: DICE_MODIFIER_OPTIONS.includes(char.charisma) ? char.charisma : '0',
-                    wisdom: DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0',
-                    hpCurrent: char.hpCurrent ?? 20,
-                    hpMax: char.hpMax ?? 20,
-                    enCurrent: char.enCurrent ?? 10,
-                    enMax: char.enMax ?? 10,
-                    strsCurrent: char.strsCurrent ?? 0,
-                    strsMax: char.strsMax ?? 10,
-                    consCurrent: char.consCurrent ?? 0,
-                    consMax: char.consMax ?? 0,
-                    hiddenStats: Array.isArray(char.hiddenStats) ? char.hiddenStats : [...DEFAULT_HIDDEN_STATS],
-                    personality: char.personality || '',
-                    notes: char.notes || '',
-                    skills: migrateArray(char.skills, 4, 'complex'),
-                    inventory: migrateArray(char.inventory, 3, 'complex'),
-                    actions: migrateArray(char.actions, 4, 'action'),
-                    equipment: migrateArray(char.equipment, 4, 'simple'),
-                    traits: migrateArray(char.traits, 2, 'simple'),
-                    buffs: migrateArray(char.buffs, 0, 'buff'),
-                    savingThrows: char.savingThrows || []
-                }));
+                const sanitizedData = importedData.map(char => {
+                    const normalized = {
+                        ...char,
+                        race: char.race || '',
+                        path: char.path || '', 
+                        level: char.level ?? 1,
+                        exp: char.exp ?? 0,
+                        charisma: DICE_MODIFIER_OPTIONS.includes(char.charisma) ? char.charisma : '0',
+                        wisdom: DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0',
+                        hpCurrent: char.hpCurrent ?? 20,
+                        hpMax: char.hpMax ?? 20,
+                        enCurrent: char.enCurrent ?? 10,
+                        enMax: char.enMax ?? 10,
+                        strsCurrent: char.strsCurrent ?? 0,
+                        strsMax: char.strsMax ?? 10,
+                        consCurrent: char.consCurrent ?? 0,
+                        consMax: char.consMax ?? 0,
+                        regenCurrent: { hp: 0, en: 0 },
+                        hiddenStats: Array.isArray(char.hiddenStats) ? char.hiddenStats : [...DEFAULT_HIDDEN_STATS],
+                        personality: char.personality || '',
+                        notes: char.notes || '',
+                        skills: migrateArray(char.skills, 4, 'complex'),
+                        inventory: migrateArray(char.inventory, 3, 'complex'),
+                        actions: migrateArray(char.actions, 4, 'action'),
+                        equipment: migrateArray(char.equipment, 4, 'simple'),
+                        traits: migrateArray(char.traits, 2, 'simple'),
+                        buffs: migrateArray(char.buffs, 0, 'buff'),
+                        savingThrows: char.savingThrows || []
+                    };
+                    if (typeof recalculateCharRegen === 'function') {
+                        recalculateCharRegen(normalized);
+                    }
+                    return normalized;
+                });
                 
                 state.characters = sanitizedData;
                 state.currentCharacterId = sanitizedData.length > 0 ? sanitizedData[0].id : null;
                 state.isEditingStats = false;
                 state.isAddStatMenuOpen = false;
+                state.isRestModalOpen = false;
                 render();
             } else {
                 showError("Неверный формат файла. Ожидался список.");
@@ -206,6 +246,7 @@ const handleCreateNew = () => {
     state.isModalOpen = false;
     state.isEditingStats = false;
     state.isAddStatMenuOpen = false;
+    state.isRestModalOpen = false;
     render();
 };
 
@@ -219,5 +260,6 @@ const handleDelete = (id) => {
     }
     state.isEditingStats = false;
     state.isAddStatMenuOpen = false;
+    state.isRestModalOpen = false;
     render();
 };

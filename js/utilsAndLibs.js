@@ -14,6 +14,50 @@ const parseEmojis = (text) => {
     });
 };
 
+// Извлечение бонуса регена во время отдыха из записи библиотеки
+// Поддерживает: regen: [hp, en], regen: { hp, en }, а также regenHp / regenEn
+const extractRegenFromLibItem = (item) => {
+    if (!item || typeof item !== 'object') return { hp: 0, en: 0 };
+    let hp = 0;
+    let en = 0;
+
+    if (Array.isArray(item.regen)) {
+        hp += Number(item.regen[0]) || 0;
+        en += Number(item.regen[1]) || 0;
+    } else if (item.regen && typeof item.regen === 'object') {
+        hp += Number(item.regen.hp) || 0;
+        en += Number(item.regen.en) || 0;
+    }
+
+    if (item.regenHp !== undefined) hp += Number(item.regenHp) || 0;
+    if (item.regenEn !== undefined) en += Number(item.regenEn) || 0;
+    if (item.regen_hp !== undefined) hp += Number(item.regen_hp) || 0;
+    if (item.regen_en !== undefined) en += Number(item.regen_en) || 0;
+
+    return { hp, en };
+};
+
+const formatRegenMetaText = (item) => {
+    const { hp, en } = extractRegenFromLibItem(item);
+    if (hp === 0 && en === 0) return '';
+    const parts = [];
+    if (hp !== 0) parts.push(`${hp > 0 ? '+' : ''}${hp} ХП`);
+    if (en !== 0) parts.push(`${en > 0 ? '+' : ''}${en} ЕН`);
+    return `Отдых: ${parts.join(', ')}`;
+};
+
+const isLeafLibraryObject = (obj) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+    return (
+        obj.description !== undefined ||
+        obj.regen !== undefined ||
+        obj.regenHp !== undefined ||
+        obj.regenEn !== undefined ||
+        obj.regen_hp !== undefined ||
+        obj.regen_en !== undefined
+    );
+};
+
 // Общий индекс для глобального поиска по всем библиотекам
 window.unifiedSearchLibrary = [];
 const unifiedSearchMap = new Map();
@@ -58,9 +102,9 @@ if (rawSkillLibrary) {
                 const k = key.trim().toLowerCase();
                 window.flatLibrary[k] = item;
                 registerSearchEntry('ability', key, path, { description: item });
-            } else if (item && typeof item === 'object' && item.description !== undefined) {
+            } else if (isLeafLibraryObject(item)) {
                 const k = key.trim().toLowerCase();
-                window.flatLibrary[k] = item.description;
+                window.flatLibrary[k] = item.description || '';
                 window.flatLibraryFull[k] = item;
                 registerSearchEntry('ability', key, path, item);
             } else if (typeof item === 'object' && item !== null) {
@@ -71,16 +115,24 @@ if (rawSkillLibrary) {
     processLibrary(rawSkillLibrary);
 }
 
-// База 2: Предметы и Экипировка
+// База 2: Предметы и Экипировка (поддерживает и строки, и объекты с description / regen)
 window.flatItemLibrary = {};
+window.flatItemLibraryFull = {};
 if (typeof window.dndItemLibrary !== 'undefined') {
     const processItemLibrary = (obj, path = []) => {
         for (const key in obj) {
-            if (typeof obj[key] === 'string') {
-                window.flatItemLibrary[key.trim().toLowerCase()] = obj[key];
-                registerSearchEntry('item', key, path, { description: obj[key] });
-            } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-                processItemLibrary(obj[key], [...path, key]);
+            const item = obj[key];
+            if (typeof item === 'string') {
+                const k = key.trim().toLowerCase();
+                window.flatItemLibrary[k] = item;
+                registerSearchEntry('item', key, path, { description: item });
+            } else if (isLeafLibraryObject(item)) {
+                const k = key.trim().toLowerCase();
+                window.flatItemLibrary[k] = item.description || '';
+                window.flatItemLibraryFull[k] = item;
+                registerSearchEntry('item', key, path, item);
+            } else if (typeof item === 'object' && item !== null) {
+                processItemLibrary(item, [...path, key]);
             }
         }
     };
@@ -106,6 +158,68 @@ if (typeof window.weaponsLibrary !== 'undefined') {
     };
     processWeaponsLibrary(window.weaponsLibrary);
 }
+
+// Пересчет суммы бонусов регена (regenCurrent) по всем навыкам, действиям, чертам и экипировке персонажа
+const recalculateCharRegen = (char) => {
+    if (!char) return { hp: 0, en: 0 };
+    let totalHp = 0;
+    let totalEn = 0;
+
+    const addFromItem = (libItem) => {
+        if (!libItem) return;
+        const { hp, en } = extractRegenFromLibItem(libItem);
+        totalHp += hp;
+        totalEn += en;
+    };
+
+    ['skills', 'actions', 'traits'].forEach(field => {
+        const list = Array.isArray(char[field]) ? char[field] : [];
+        list.forEach(entry => {
+            const rawName = typeof entry === 'string' ? entry : (entry?.name || '');
+            const key = rawName.trim().toLowerCase();
+            if (!key) return;
+            if (window.flatLibraryFull && window.flatLibraryFull[key]) {
+                addFromItem(window.flatLibraryFull[key]);
+            }
+        });
+    });
+
+    const eqList = Array.isArray(char.equipment) ? char.equipment : [];
+    eqList.forEach(entry => {
+        const rawName = typeof entry === 'string' ? entry : (entry?.name || '');
+        const key = rawName.trim().toLowerCase();
+        if (!key) return;
+
+        if (window.flatItemLibraryFull && window.flatItemLibraryFull[key]) {
+            addFromItem(window.flatItemLibraryFull[key]);
+        } else if (window.flatWeaponsLibrary && window.flatWeaponsLibrary[key]) {
+            addFromItem(window.flatWeaponsLibrary[key]);
+        } else if (window.flatLibraryFull && window.flatLibraryFull[key]) {
+            addFromItem(window.flatLibraryFull[key]);
+        }
+    });
+
+    char.regenCurrent = { hp: totalHp, en: totalEn };
+    return char.regenCurrent;
+};
+
+// Конфигурация параметров отдыха
+const getRestConfig = (restType) => {
+    if (restType === 'long') {
+        return {
+            label: 'Большой отдых',
+            hoursPerStep: 24,
+            baseHp: 3,
+            baseEnFlat: 2
+        };
+    }
+    return {
+        label: 'Средний отдых',
+        hoursPerStep: 12,
+        baseHp: 2,
+        baseEnFlat: 0
+    };
+};
 
 // Математика характеристик и уровней
 const calculateLevel = (exp) => {
@@ -200,6 +314,8 @@ const formatActionTooltip = (char, libItem) => {
         const statSuffix = libItem.difficultyType ? ` (${String(libItem.difficultyType).toUpperCase()})` : '';
         metaParts.push(`СЛ: ${sl}${statSuffix}`);
     }
+    const regenText = formatRegenMetaText(libItem);
+    if (regenText) metaParts.push(regenText);
 
     const descHtml = libItem.description ? parseEmojis(escapeHTML(libItem.description)) : '';
     let metaHtml = '';
@@ -212,13 +328,31 @@ const formatActionTooltip = (char, libItem) => {
     return descHtml + metaHtml;
 };
 
+const formatItemTooltip = (itemData) => {
+    if (!itemData) return '';
+    if (typeof itemData === 'string') return parseEmojis(escapeHTML(itemData));
+
+    const descHtml = itemData.description ? parseEmojis(escapeHTML(itemData.description)) : '';
+    const regenText = formatRegenMetaText(itemData);
+    let metaHtml = '';
+
+    if (regenText) {
+        const borderStyle = descHtml ? 'margin-top:6px; padding-top:4px; border-top:1px solid #3d3d3d;' : '';
+        metaHtml = `<span style="color:#999; font-size:0.75rem; display:block; ${borderStyle}">${escapeHTML(regenText)}</span>`;
+    }
+
+    return descHtml + metaHtml;
+};
+
 const formatWeaponTooltip = (weaponData) => {
     if (!weaponData) return '';
     const distanceType = weaponData.type || weaponData.range || '';
+    const regenText = formatRegenMetaText(weaponData);
     const metaParts = [
         weaponData.stat ? `Хар-ка: ${weaponData.stat.toUpperCase()}` : '',
         distanceType ? `Тип: ${distanceType}` : '',
-        weaponData.weight ? `Вес: ${weaponData.weight}` : ''
+        weaponData.weight ? `Вес: ${weaponData.weight}` : '',
+        regenText
     ].filter(Boolean);
 
     const descHtml = weaponData.description ? parseEmojis(escapeHTML(weaponData.description)) : '';
@@ -305,6 +439,9 @@ const renderSearchResultsHTML = (query, char) => {
             }
             if (d.modifier) tags.push(`Модификатор: ${d.modifier}`);
         }
+
+        const regenText = formatRegenMetaText(d);
+        if (regenText) tags.push(regenText);
 
         const pathHtml = entry.paths.length > 0
             ? `<div class="text-[11px] text-[#777] mb-1.5">${escapeHTML(entry.paths.join('  •  '))}</div>`

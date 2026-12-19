@@ -12,10 +12,23 @@ const renderError = () => {
     `;
 };
 
+const renderToast = () => {
+    if (!state.toastMsg) return '';
+    return `
+        <div class="fixed top-5 left-1/2 -translate-x-1/2 bg-[#1c2536]/95 text-indigo-100 px-5 py-3 rounded-lg shadow-2xl border border-indigo-500/60 z-[70] text-sm font-medium text-center max-w-[90vw] animate-[fadeIn_0.2s_ease-out]">
+            ${escapeHTML(state.toastMsg)}
+        </div>
+    `;
+};
+
 const renderTopBar = () => {
     const char = state.characters.find(c => c.id === state.currentCharacterId);
     const searchBtnClass = state.isSearchOpen
         ? 'bg-[#3b3b3b] border-[#666] text-white'
+        : 'bg-[#2a2a2a] hover:bg-[#333] border-[#444] text-[#e0e0e0]';
+
+    const restBtnClass = state.isRestModalOpen
+        ? 'bg-indigo-900/50 border-indigo-400 text-indigo-200'
         : 'bg-[#2a2a2a] hover:bg-[#333] border-[#444] text-[#e0e0e0]';
 
     const searchPanel = state.isSearchOpen ? `
@@ -49,7 +62,7 @@ const renderTopBar = () => {
 
     return `
         <div class="relative w-full max-w-6xl mb-8 border-b border-[#333] pb-6 flex flex-col">
-            <div class="flex flex-wrap gap-4 w-full justify-start items-center">
+            <div class="flex flex-wrap gap-3 sm:gap-4 w-full justify-start items-center">
                 <button data-action="export" class="flex items-center gap-2 px-4 py-2 bg-[#2a2a2a] hover:bg-[#333] border border-[#444] rounded-md transition-all active:scale-95 text-sm font-medium">
                     <span>📥</span> Скачать
                 </button>
@@ -59,8 +72,12 @@ const renderTopBar = () => {
                     <input type="file" accept=".json" class="hidden" id="import-file" />
                 </label>
 
-                <button data-action="toggle-search" class="flex items-center justify-center px-3 py-2 border rounded-md transition-all active:scale-95 text-sm font-medium ${searchBtnClass}" title="Поиск по библиотеке (Ctrl+F)">
+                <button data-action="toggle-search" class="w-[38px] h-[38px] flex items-center justify-center border rounded-md transition-all active:scale-95 text-sm font-medium ${searchBtnClass}" title="Поиск по библиотеке (Ctrl+F)">
                     <span>🔍</span>
+                </button>
+
+                <button data-action="open-rest" class="w-[38px] h-[38px] flex items-center justify-center border rounded-md transition-all active:scale-95 text-sm font-medium ${restBtnClass}" title="Отдых">
+                    <span>🌙</span>
                 </button>
                 
                 <button data-action="open-modal" class="flex items-center gap-2 px-4 py-2 bg-[#333] hover:bg-[#444] border border-[#555] rounded-md transition-all active:scale-95 text-sm font-medium ml-auto">
@@ -103,9 +120,11 @@ const renderArraySection = (char, field, icon, title, min, max) => {
         const isItemField = field === 'inventory' || field === 'equipment';
         const targetLibrary = isItemField ? window.flatItemLibrary : window.flatLibrary;
         
-        if (targetLibrary && targetLibrary[searchKey]) {
+        if (targetLibrary && targetLibrary[searchKey] !== undefined) {
             if (!isItemField && window.flatLibraryFull && window.flatLibraryFull[searchKey]) {
                 tooltipContent = formatActionTooltip(char, window.flatLibraryFull[searchKey]);
+            } else if (isItemField && window.flatItemLibraryFull && window.flatItemLibraryFull[searchKey]) {
+                tooltipContent = formatItemTooltip(window.flatItemLibraryFull[searchKey]);
             } else {
                 tooltipContent = parseEmojis(escapeHTML(targetLibrary[searchKey]));
             }
@@ -587,12 +606,142 @@ const renderModal = () => {
     `;
 };
 
+const computeRestPreviewData = (char) => {
+    const cfg = getRestConfig(state.restType);
+    const mult = Math.max(1, parseInt(state.restMultiplier) || 1);
+    const hours = cfg.hoursPerStep * mult;
+    const regen = char?.regenCurrent || { hp: 0, en: 0 };
+    const regenHp = Number(regen.hp) || 0;
+    const regenEn = Number(regen.en) || 0;
+
+    const hpCycles = Math.max(0, (cfg.baseHp + regenHp) * mult);
+    const campfireHp = state.restCampfire ? 2 : 0;
+    const totalHp = hpCycles + campfireHp;
+
+    const flatEnTotal = (cfg.baseEnFlat + regenEn) * mult;
+    const enFormula = flatEnTotal > 0
+        ? `${mult}d4 + ${flatEnTotal}`
+        : (flatEnTotal < 0 ? `${mult}d4 - ${Math.abs(flatEnTotal)}` : `${mult}d4`);
+
+    return { cfg, mult, hours, regenHp, regenEn, hpCycles, campfireHp, totalHp, enFormula };
+};
+
+const renderRestModal = () => {
+    if (!state.isRestModalOpen) return '';
+    const char = state.characters.find(c => c.id === state.currentCharacterId);
+    if (!char) return '';
+
+    const p = computeRestPreviewData(char);
+    const isMedium = state.restType === 'medium';
+
+    const mediumBtnClass = isMedium
+        ? 'bg-indigo-900/50 border-indigo-400 text-white shadow-[0_0_10px_rgba(129,140,248,0.2)]'
+        : 'bg-[#1a1a1a] hover:bg-[#252525] border-[#333] text-[#999]';
+    const longBtnClass = !isMedium
+        ? 'bg-indigo-900/50 border-indigo-400 text-white shadow-[0_0_10px_rgba(129,140,248,0.2)]'
+        : 'bg-[#1a1a1a] hover:bg-[#252525] border-[#333] text-[#999]';
+
+    const ticks = [1, 2, 3, 4, 5, 6].map(n => `<span>${n * p.cfg.hoursPerStep}ч</span>`).join('');
+    const hasRegenBonus = p.regenHp !== 0 || p.regenEn !== 0;
+
+    return `
+        <div data-rest-backdrop="true" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+            <div class="bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] overflow-hidden flex flex-col animate-[fadeIn_0.15s_ease-out]">
+                <div class="p-4 border-b border-[#333] flex justify-between items-center bg-[#232323]">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">🌙</span>
+                        <h2 class="text-lg font-semibold text-[#e0e0e0]">Отдохнуть?</h2>
+                    </div>
+                    <button data-action="close-rest" class="p-1.5 hover:bg-[#333] rounded-md transition-colors text-[#888] hover:text-[#eee]" title="Закрыть">❌</button>
+                </div>
+
+                <div class="p-4 flex flex-col gap-4">
+                    <div class="text-xs text-[#888] flex items-center justify-between bg-[#181818] border border-[#2d2d2d] rounded-lg px-3 py-2">
+                        <span class="truncate font-medium text-[#ccc]">${escapeHTML(char.name) || 'Без имени'}</span>
+                        <span class="font-mono flex-shrink-0">ХП: ${char.hpCurrent}/${char.hpMax === '' ? '-' : Number(char.hpMax) + getBuffForStat(char, 'hpMax')} • ЕН: ${char.enCurrent}/${char.enMax === '' ? '-' : Number(char.enMax) + getBuffForStat(char, 'enMax')}</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button data-action="set-rest-type" data-rest-type="medium" class="p-3 rounded-lg border text-left transition-all flex flex-col gap-1 ${mediumBtnClass}">
+                            <span class="font-semibold text-sm">Средний</span>
+                            <span class="text-[11px] opacity-80 font-mono">2 ХП, 1d4 ЕН / 12ч</span>
+                        </button>
+                        <button data-action="set-rest-type" data-rest-type="long" class="p-3 rounded-lg border text-left transition-all flex flex-col gap-1 ${longBtnClass}">
+                            <span class="font-semibold text-sm">Большой</span>
+                            <span class="text-[11px] opacity-80 font-mono">3 ХП, 1d4+2 ЕН / 24ч</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col gap-2 bg-[#181818] border border-[#2d2d2d] rounded-lg p-3">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-[#999] uppercase tracking-wider font-semibold">Время отдыха</span>
+                            <span id="rest-duration-label" class="font-mono font-bold text-indigo-300 text-sm">${p.hours}ч (×${p.mult})</span>
+                        </div>
+                        <input
+                            type="range"
+                            id="rest-multiplier-slider"
+                            min="1"
+                            max="6"
+                            step="1"
+                            value="${p.mult}"
+                            class="w-full accent-indigo-400 cursor-pointer"
+                        />
+                        <div id="rest-slider-ticks" class="flex justify-between text-[10px] font-mono text-[#666] px-0.5">
+                            ${ticks}
+                        </div>
+                    </div>
+
+                    <label class="flex items-center gap-3 bg-[#181818] hover:bg-[#202020] border border-[#2d2d2d] rounded-lg px-3 py-2.5 cursor-pointer select-none transition-colors">
+                        <input
+                            type="checkbox"
+                            id="rest-campfire-checkbox"
+                            ${state.restCampfire ? 'checked' : ''}
+                            class="w-4 h-4 accent-amber-500 cursor-pointer rounded"
+                        />
+                        <span class="text-sm text-[#ddd] flex-1">🔥 У нас есть костер</span>
+                        <span class="text-xs font-mono text-amber-400 font-semibold">+2 ХП</span>
+                    </label>
+
+                    <div class="bg-[#161616] border border-[#333] rounded-lg p-3 flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between text-xs text-[#888]">
+                            <span>Будет восстановлено:</span>
+                            <span class="font-mono ${hasRegenBonus ? 'text-emerald-400' : 'text-[#555]'}">
+                                Навыки/экип: ${p.regenHp >= 0 ? '+' : ''}${p.regenHp} ХП, ${p.regenEn >= 0 ? '+' : ''}${p.regenEn} ЕН
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-around pt-1 font-mono text-base font-bold">
+                            <span id="rest-preview-hp" class="text-red-400">+${p.totalHp} ХП${p.campfireHp ? ` (${p.hpCycles}+${p.campfireHp})` : ''}</span>
+                            <span class="text-[#444]">|</span>
+                            <span id="rest-preview-en" class="text-amber-400">+${p.enFormula} ЕН</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 border-t border-[#333] bg-[#232323] flex gap-2">
+                    <button data-action="close-rest" class="flex-1 py-2.5 bg-[#2a2a2a] hover:bg-[#333] text-[#ccc] rounded-md transition-colors font-medium text-sm border border-[#3a3a3a]">
+                        Отмена
+                    </button>
+                    <button data-action="confirm-rest" class="flex-1 py-2.5 bg-indigo-700 hover:bg-indigo-600 text-white rounded-md transition-colors font-semibold text-sm border border-indigo-500 active:scale-[0.98]">
+                        🌙 Отдохнуть
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+};
+
 const render = () => {
+    const activeChar = state.characters.find(c => c.id === state.currentCharacterId);
+    if (activeChar && typeof recalculateCharRegen === 'function') {
+        recalculateCharRegen(activeChar);
+    }
     localStorage.setItem('dndCharactersSave', JSON.stringify(state.characters));
     document.getElementById('app').innerHTML = `
         ${renderError()}
+        ${renderToast()}
         ${renderTopBar()}
         ${renderCharacter()}
         ${renderModal()}
+        ${renderRestModal()}
     `;
 };
