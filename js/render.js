@@ -649,14 +649,14 @@ const renderRestModal = () => {
 
     return `
         <div data-rest-backdrop="true" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-            <div class="relative mt-14 bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] flex flex-col animate-[fadeIn_0.15s_ease-out]">
+            <div class="relative mt-12 bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] flex flex-col animate-[fadeIn_0.15s_ease-out]">
                 <img
                     src="emojis/sleeping_banner.png"
                     alt=""
-                    class="absolute left-1/2 -translate-x-1/2 top-0 -translate-y-[58%] w-[96%] max-w-none pointer-events-none select-none z-10 [image-rendering:pixelated] drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]"
+                    class="absolute left-1/2 -translate-x-1/2 top-0 -translate-y-[45%] w-[96%] max-w-none pointer-events-none select-none z-20 [image-rendering:pixelated] drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]"
                 />
 
-                <div class="relative z-20 px-4 pb-3 pt-12 sm:pt-14 border-b border-[#333] flex justify-between items-center bg-[#232323] rounded-t-xl">
+                <div class="px-4 pb-3 pt-[76px] sm:pt-20 border-b border-[#333] flex justify-between items-center bg-[#232323] rounded-t-xl">
                     <div class="flex items-center gap-2">
                         <span class="text-lg">🌙</span>
                         <h2 class="text-lg font-semibold text-[#e0e0e0]">Отдохнуть?</h2>
