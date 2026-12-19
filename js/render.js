@@ -655,23 +655,20 @@ const renderRestModal = () => {
                         <span class="text-lg">🌙</span>
                         <h2 class="text-lg font-semibold text-[#e0e0e0]">Отдохнуть?</h2>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <div class="relative group">
-                            <button
-                                type="button"
-                                class="w-7 h-7 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#333] border border-[#444] rounded text-[11px] font-bold font-mono tracking-tighter text-[#aaa] hover:text-white transition-colors focus:outline-none focus:border-indigo-400"
-                                title="Стратегия отдыха"
-                            >???</button>
-                            <div class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-150 absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-3rem)] bg-[#161616] border border-[#444] rounded-lg p-3 shadow-2xl text-xs text-[#d4d4d4] leading-relaxed z-20 pointer-events-none flex flex-col gap-1.5 text-left">
-                                <div class="font-semibold text-white text-[13px] border-b border-[#333] pb-1">Стратегия отдыха</div>
-                                <p><b class="text-[#eee]">Мелкий:</b> без регена статов; доступны крафт, предметы и действия отдыха.</p>
-                                <p><b class="text-[#eee]">Средний (12ч):</b> +2${heartIcon} (+2${heartIcon} с костром) и +1d4${energyIcon}. Нужен сторож.</p>
-                                <p><b class="text-[#eee]">Большой (12ч):</b> только в полностью безопасном месте. +5${heartIcon} и +1d4+2${energyIcon}, доступны неактивные навыки и действия.</p>
-                                <p class="pt-1 border-t border-[#2c2c2c]"><b class="text-red-300">Сутки без сна:</b> −5${energyIcon} и проверка РЗМ (СЛ 5 + 3/сут) — провал даёт случайную псих. болезнь.</p>
-                                <p><b class="text-amber-300">Опасность (0–4):</b> от мастера (0 — абсолютно безопасно, 4 — отдых невозможен).</p>
-                            </div>
+                    <div class="relative group">
+                        <button
+                            type="button"
+                            class="w-7 h-7 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#333] border border-[#444] rounded text-[11px] font-bold font-mono tracking-tighter text-[#aaa] hover:text-white transition-colors focus:outline-none focus:border-indigo-400"
+                            title="Стратегия отдыха"
+                        >???</button>
+                        <div class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-150 absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-3rem)] bg-[#161616] border border-[#444] rounded-lg p-3 shadow-2xl text-xs text-[#d4d4d4] leading-relaxed z-20 pointer-events-none flex flex-col gap-1.5 text-left">
+                            <div class="font-semibold text-white text-[13px] border-b border-[#333] pb-1">Стратегия отдыха</div>
+                            <p><b class="text-[#eee]">Мелкий:</b> без регена статов; доступны крафт, предметы и действия отдыха.</p>
+                            <p><b class="text-[#eee]">Средний (12ч):</b> +2${heartIcon} (+2${heartIcon} с костром) и +1d4${energyIcon}. Нужен сторож.</p>
+                            <p><b class="text-[#eee]">Большой (12ч):</b> только в полностью безопасном месте. +5${heartIcon} и +1d4+2${energyIcon}, доступны неактивные навыки и действия.</p>
+                            <p class="pt-1 border-t border-[#2c2c2c]"><b class="text-red-300">Сутки без сна:</b> −5${energyIcon} и проверка РЗМ (СЛ 5 + 3/сут) — провал даёт случайную псих. болезнь.</p>
+                            <p><b class="text-amber-300">Опасность (0–4):</b> от мастера (0 — абсолютно безопасно, 4 — отдых невозможен).</p>
                         </div>
-                        <button data-action="close-rest" class="p-1.5 hover:bg-[#333] rounded-md transition-colors text-[#888] hover:text-[#eee]" title="Закрыть">❌</button>
                     </div>
                 </div>
 

@@ -204,20 +204,23 @@ const recalculateCharRegen = (char) => {
 };
 
 // Конфигурация параметров отдыха
+// Конфигурация параметров отдыха
 const getRestConfig = (restType) => {
     if (restType === 'long') {
         return {
             label: 'Большой отдых',
-            hoursPerStep: 24,
-            baseHp: 3,
-            baseEnFlat: 2
+            hoursPerStep: 12,
+            baseHp: 5,
+            baseEnFlat: 2,
+            allowCampfire: false
         };
     }
     return {
         label: 'Средний отдых',
         hoursPerStep: 12,
         baseHp: 2,
-        baseEnFlat: 0
+        baseEnFlat: 0,
+        allowCampfire: true
     };
 };
 
