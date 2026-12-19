@@ -5,6 +5,64 @@ const updateSearchResults = () => {
     resultsBox.innerHTML = renderSearchResultsHTML(state.searchQuery, char);
 };
 
+const updateRestPreview = () => {
+    const char = state.characters.find(c => c.id === state.currentCharacterId);
+    if (!char) return;
+    recalculateCharRegen(char);
+    const p = computeRestPreviewData(char);
+
+    const durationLabel = document.getElementById('rest-duration-label');
+    if (durationLabel) durationLabel.textContent = `${p.hours}ч (×${p.mult})`;
+
+    const hpEl = document.getElementById('rest-preview-hp');
+    if (hpEl) hpEl.textContent = `+${p.totalHp} ХП${p.campfireHp ? ` (${p.hpCycles}+${p.campfireHp})` : ''}`;
+
+    const enEl = document.getElementById('rest-preview-en');
+    if (enEl) enEl.textContent = `+${p.enFormula} ЕН`;
+};
+
+const performRest = () => {
+    const char = state.characters.find(c => c.id === state.currentCharacterId);
+    if (!char) return;
+
+    recalculateCharRegen(char);
+    const p = computeRestPreviewData(char);
+
+    const rolls = [];
+    for (let i = 0; i < p.mult; i++) {
+        rolls.push(Math.floor(Math.random() * 4) + 1);
+    }
+    const diceSum = rolls.reduce((acc, r) => acc + r, 0);
+    const flatEnSum = (p.cfg.baseEnFlat + p.regenEn) * p.mult;
+    const totalEnGain = Math.max(0, diceSum + flatEnSum);
+    const totalHpGain = p.totalHp;
+
+    const curHp = Number(char.hpCurrent) || 0;
+    const curEn = Number(char.enCurrent) || 0;
+
+    let newHp = curHp + totalHpGain;
+    if (char.hpMax !== '' && char.hpMax !== null && char.hpMax !== undefined) {
+        const hpMaxTotal = (Number(char.hpMax) || 0) + getBuffForStat(char, 'hpMax');
+        newHp = curHp >= hpMaxTotal ? curHp : Math.min(hpMaxTotal, newHp);
+    }
+
+    let newEn = curEn + totalEnGain;
+    if (char.enMax !== '' && char.enMax !== null && char.enMax !== undefined) {
+        const enMaxTotal = (Number(char.enMax) || 0) + getBuffForStat(char, 'enMax');
+        newEn = curEn >= enMaxTotal ? curEn : Math.min(enMaxTotal, newEn);
+    }
+
+    const actualHpGain = newHp - curHp;
+    const actualEnGain = newEn - curEn;
+
+    char.hpCurrent = newHp;
+    char.enCurrent = newEn;
+    state.isRestModalOpen = false;
+
+    const flatSuffix = flatEnSum > 0 ? `+${flatEnSum}` : (flatEnSum < 0 ? `${flatEnSum}` : '');
+    showToast(`🌙 ${p.cfg.label} (${p.hours}ч): ХП +${actualHpGain}, ЕН +${actualEnGain} (1d4: ${rolls.join('+')}${flatSuffix})`);
+};
+
 const updateBodyDisplay = () => {
     const char = state.characters.find(c => c.id === state.currentCharacterId);
     if (!char) return;
@@ -131,6 +189,11 @@ document.addEventListener('keydown', (e) => {
     }
 
     if (e.key === 'Escape') {
+        if (state.isRestModalOpen) {
+            state.isRestModalOpen = false;
+            render();
+            return;
+        }
         if (state.isSearchOpen) {
             state.isSearchOpen = false;
             render();
@@ -162,6 +225,12 @@ document.getElementById('app').addEventListener('input', (e) => {
         return;
     }
 
+    if (e.target.id === 'rest-multiplier-slider') {
+        state.restMultiplier = parseInt(e.target.value) || 1;
+        updateRestPreview();
+        return;
+    }
+
     const field = e.target.getAttribute('data-field');
     if (!field) return;
 
@@ -180,11 +249,13 @@ document.getElementById('app').addEventListener('input', (e) => {
         const isItemField = field === 'inventory' || field === 'equipment';
         const targetLibrary = isItemField ? window.flatItemLibrary : window.flatLibrary;
         
-        if (targetLibrary && targetLibrary[searchKey]) {
+        if (targetLibrary && targetLibrary[searchKey] !== undefined) {
             e.target.classList.add('lib-matched');
             if (tooltipBox && tooltipBox.classList.contains('tooltip-box')) {
                 if (!isItemField && window.flatLibraryFull && window.flatLibraryFull[searchKey]) {
                     tooltipBox.innerHTML = formatActionTooltip(char, window.flatLibraryFull[searchKey]);
+                } else if (isItemField && window.flatItemLibraryFull && window.flatItemLibraryFull[searchKey]) {
+                    tooltipBox.innerHTML = formatItemTooltip(window.flatItemLibraryFull[searchKey]);
                 } else {
                     tooltipBox.innerHTML = parseEmojis(escapeHTML(targetLibrary[searchKey]));
                 }
@@ -263,6 +334,9 @@ document.getElementById('app').addEventListener('input', (e) => {
         }
         
         if (field === 'equipment') updateDamageDisplays();
+        if (['skills', 'actions', 'traits', 'equipment'].includes(field)) {
+            recalculateCharRegen(char);
+        }
     };
 
     if (index !== null) {
@@ -345,7 +419,13 @@ document.getElementById('app').addEventListener('wheel', (e) => {
 }, { passive: false });
 
 document.getElementById('app').addEventListener('change', (e) => {
-    if (e.target.id === 'global-search-input') return;
+    if (e.target.id === 'global-search-input' || e.target.id === 'rest-multiplier-slider') return;
+
+    if (e.target.id === 'rest-campfire-checkbox') {
+        state.restCampfire = e.target.checked;
+        updateRestPreview();
+        return;
+    }
 
     if (e.target.id === 'import-file') {
         handleImport(e.target.files[0]);
@@ -383,6 +463,12 @@ document.addEventListener('click', (e) => {
 });
 
 document.getElementById('app').addEventListener('click', (e) => {
+    if (e.target.getAttribute('data-rest-backdrop') === 'true') {
+        state.isRestModalOpen = false;
+        render();
+        return;
+    }
+
     const actionBtn = e.target.closest('[data-action]');
     if (!actionBtn) return;
 
@@ -390,6 +476,32 @@ document.getElementById('app').addEventListener('click', (e) => {
     const char = state.characters.find(c => c.id === state.currentCharacterId);
 
     if (action === 'export') handleExport();
+    else if (action === 'open-rest') {
+        if (!char) {
+            showError('Сначала создайте или выберите персонажа.');
+            return;
+        }
+        recalculateCharRegen(char);
+        state.restType = 'medium';
+        state.restMultiplier = 1;
+        state.restCampfire = false;
+        state.isRestModalOpen = true;
+        render();
+    }
+    else if (action === 'close-rest') {
+        state.isRestModalOpen = false;
+        render();
+    }
+    else if (action === 'set-rest-type') {
+        const nextType = actionBtn.getAttribute('data-rest-type');
+        if (nextType === 'medium' || nextType === 'long') {
+            state.restType = nextType;
+            render();
+        }
+    }
+    else if (action === 'confirm-rest') {
+        performRest();
+    }
     else if (action === 'toggle-search') {
         state.isSearchOpen = !state.isSearchOpen;
         render();
@@ -446,6 +558,7 @@ document.getElementById('app').addEventListener('click', (e) => {
         state.isModalOpen = false;
         state.isEditingStats = false;
         state.isAddStatMenuOpen = false;
+        state.isRestModalOpen = false;
         render();
     }
     else if (action === 'toggle-buffs') { state.showBuffs = !state.showBuffs; render(); }
@@ -493,6 +606,9 @@ document.getElementById('app').addEventListener('click', (e) => {
                 char[field].push(templates[field] || '');
             } else if (!isAdd && char[field].length > min) {
                 char[field].pop();
+            }
+            if (['skills', 'actions', 'traits', 'equipment'].includes(field)) {
+                recalculateCharRegen(char);
             }
             render();
         }
