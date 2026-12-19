@@ -648,9 +648,15 @@ const renderRestModal = () => {
     const energyIcon = '<img src="emojis/enerdy_icon.png" alt="ЕН" class="inline-block h-3.5 w-3.5 align-text-bottom mx-0.5 [image-rendering:pixelated]" />';
 
     return `
-        <div data-rest-backdrop="true" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-            <div class="bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] flex flex-col animate-[fadeIn_0.15s_ease-out]">
-                <div class="p-4 border-b border-[#333] flex justify-between items-center bg-[#232323] rounded-t-xl">
+        <div data-rest-backdrop="true" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+            <div class="relative mt-14 bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] flex flex-col animate-[fadeIn_0.15s_ease-out]">
+                <img
+                    src="emojis/sleeping_banner.png"
+                    alt=""
+                    class="absolute left-1/2 -translate-x-1/2 top-0 -translate-y-[58%] w-[96%] max-w-none pointer-events-none select-none z-10 [image-rendering:pixelated] drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]"
+                />
+
+                <div class="relative z-20 px-4 pb-3 pt-12 sm:pt-14 border-b border-[#333] flex justify-between items-center bg-[#232323] rounded-t-xl">
                     <div class="flex items-center gap-2">
                         <span class="text-lg">🌙</span>
                         <h2 class="text-lg font-semibold text-[#e0e0e0]">Отдохнуть?</h2>
@@ -661,7 +667,7 @@ const renderRestModal = () => {
                             class="w-7 h-7 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#333] border border-[#444] rounded text-[11px] font-bold font-mono tracking-tighter text-[#aaa] hover:text-white transition-colors focus:outline-none focus:border-indigo-400"
                             title="Стратегия отдыха"
                         >???</button>
-                        <div class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-150 absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-3rem)] bg-[#161616] border border-[#444] rounded-lg p-3 shadow-2xl text-xs text-[#d4d4d4] leading-relaxed z-20 pointer-events-none flex flex-col gap-1.5 text-left">
+                        <div class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-150 absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-3rem)] bg-[#161616] border border-[#444] rounded-lg p-3 shadow-2xl text-xs text-[#d4d4d4] leading-relaxed z-30 pointer-events-none flex flex-col gap-1.5 text-left">
                             <div class="font-semibold text-white text-[13px] border-b border-[#333] pb-1">Стратегия отдыха</div>
                             <p><b class="text-[#eee]">Мелкий:</b> без регена статов; доступны крафт, предметы и действия отдыха.</p>
                             <p><b class="text-[#eee]">Средний (12ч):</b> +2${heartIcon} (+2${heartIcon} с костром) и +1d4${energyIcon}. Нужен сторож.</p>
