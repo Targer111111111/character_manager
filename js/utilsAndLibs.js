@@ -16,33 +16,167 @@ const parseEmojis = (text) => {
 
 // Извлечение бонуса регена во время отдыха из записи библиотеки
 // Поддерживает: regen: [hp, en], regen: { hp, en }, а также regenHp / regenEn
-const extractRegenFromLibItem = (item) => {
-    if (!item || typeof item !== 'object') return { hp: 0, en: 0 };
-    let hp = 0;
-    let en = 0;
-
-    if (Array.isArray(item.regen)) {
-        hp += Number(item.regen[0]) || 0;
-        en += Number(item.regen[1]) || 0;
-    } else if (item.regen && typeof item.regen === 'object') {
-        hp += Number(item.regen.hp) || 0;
-        en += Number(item.regen.en) || 0;
+// Парсер и математика формул с костями (например: 2, -1, "1d4", "-1d4", "2d4+2", "1к6-1")
+const parseDiceExpression = (expr) => {
+    if (expr && typeof expr === 'object' && !Array.isArray(expr) && expr.dice) {
+        return { flat: Number(expr.flat) || 0, dice: { ...expr.dice } };
+    }
+    const result = { flat: 0, dice: {} };
+    if (expr === null || expr === undefined || expr === '') return result;
+    if (typeof expr === 'number') {
+        result.flat = Number.isNaN(expr) ? 0 : expr;
+        return result;
     }
 
-    if (item.regenHp !== undefined) hp += Number(item.regenHp) || 0;
-    if (item.regenEn !== undefined) en += Number(item.regenEn) || 0;
-    if (item.regen_hp !== undefined) hp += Number(item.regen_hp) || 0;
-    if (item.regen_en !== undefined) en += Number(item.regen_en) || 0;
+    const clean = String(expr).replace(/\s+/g, '');
+    if (!clean || clean === '-') return result;
+
+    const tokenRegex = /([+-]?)(\d*[dDкК]\d+|\d+)/g;
+    let match;
+    while ((match = tokenRegex.exec(clean)) !== null) {
+        const sign = match[1] === '-' ? -1 : 1;
+        const body = match[2];
+        if (/[dDкК]/.test(body)) {
+            const [countStr, sidesStr] = body.split(/[dDкК]/);
+            const count = countStr === '' ? 1 : parseInt(countStr, 10);
+            const sides = parseInt(sidesStr, 10);
+            if (count > 0 && sides > 0) {
+                result.dice[sides] = (result.dice[sides] || 0) + sign * count;
+                if (result.dice[sides] === 0) delete result.dice[sides];
+            }
+        } else {
+            result.flat += sign * parseInt(body, 10);
+        }
+    }
+    return result;
+};
+
+const addDiceExpressions = (a, b) => {
+    const pa = parseDiceExpression(a);
+    const pb = parseDiceExpression(b);
+    const dice = { ...pa.dice };
+    for (const sides in pb.dice) {
+        dice[sides] = (dice[sides] || 0) + pb.dice[sides];
+        if (dice[sides] === 0) delete dice[sides];
+    }
+    return { flat: pa.flat + pb.flat, dice };
+};
+
+const multiplyDiceExpression = (expr, mult) => {
+    const p = parseDiceExpression(expr);
+    const m = Number(mult) || 0;
+    const dice = {};
+    if (m !== 0) {
+        for (const sides in p.dice) {
+            const val = p.dice[sides] * m;
+            if (val !== 0) dice[sides] = val;
+        }
+    }
+    return { flat: p.flat * m, dice };
+};
+
+const isDiceZero = (expr) => {
+    const p = parseDiceExpression(expr);
+    return p.flat === 0 && Object.keys(p.dice).length === 0;
+};
+
+const formatDiceExpression = (expr, { signed = false, spaced = false } = {}) => {
+    const p = parseDiceExpression(expr);
+    const sidesList = Object.keys(p.dice).map(Number).sort((a, b) => a - b);
+    const posDice = sidesList.filter(s => p.dice[s] > 0);
+    const negDice = sidesList.filter(s => p.dice[s] < 0);
+
+    const terms = [];
+    posDice.forEach(s => terms.push({ sign: 1, text: `${p.dice[s]}d${s}` }));
+    if (posDice.length === 0 && p.flat > 0) {
+        terms.push({ sign: 1, text: String(p.flat) });
+    }
+    negDice.forEach(s => terms.push({ sign: -1, text: `${Math.abs(p.dice[s])}d${s}` }));
+    if (p.flat < 0 || (posDice.length > 0 && p.flat > 0)) {
+        terms.push({ sign: p.flat > 0 ? 1 : -1, text: String(Math.abs(p.flat)) });
+    }
+
+    if (terms.length === 0) return signed ? '+0' : '0';
+
+    const plusSep = spaced ? ' + ' : '+';
+    const minusSep = spaced ? ' - ' : '-';
+
+    return terms.map((t, idx) => {
+        if (idx === 0) return `${t.sign < 0 ? '-' : (signed ? '+' : '')}${t.text}`;
+        return `${t.sign < 0 ? minusSep : plusSep}${t.text}`;
+    }).join('');
+};
+
+const rollDiceExpression = (expr) => {
+    const p = parseDiceExpression(expr);
+    const sidesList = Object.keys(p.dice).map(Number).sort((a, b) => a - b);
+    const posDice = sidesList.filter(s => p.dice[s] > 0);
+    const negDice = sidesList.filter(s => p.dice[s] < 0);
+
+    let total = p.flat;
+    let hasDice = false;
+    const terms = [];
+
+    const rollGroup = (sides, sign) => {
+        hasDice = true;
+        const absCount = Math.abs(p.dice[sides]);
+        const rolls = [];
+        for (let i = 0; i < absCount; i++) {
+            const r = Math.floor(Math.random() * sides) + 1;
+            rolls.push(r);
+            total += sign * r;
+        }
+        terms.push({ sign, text: `${absCount}d${sides}[${rolls.join('+')}]` });
+    };
+
+    posDice.forEach(s => rollGroup(s, 1));
+    if (posDice.length === 0 && p.flat > 0) {
+        terms.push({ sign: 1, text: String(p.flat) });
+    }
+    negDice.forEach(s => rollGroup(s, -1));
+    if (p.flat < 0 || (posDice.length > 0 && p.flat > 0)) {
+        terms.push({ sign: p.flat > 0 ? 1 : -1, text: String(Math.abs(p.flat)) });
+    }
+
+    const breakdown = terms.length === 0
+        ? '0'
+        : terms.map((t, idx) => {
+            if (idx === 0) return `${t.sign < 0 ? '-' : ''}${t.text}`;
+            return `${t.sign < 0 ? ' - ' : ' + '}${t.text}`;
+        }).join('');
+
+    return { total, hasDice, breakdown };
+};
+
+// Извлечение бонуса регена во время отдыха из записи библиотеки
+// Поддерживает числа и кости: regen: ["1d4", "2d4+2"], regen: { hp: "-1d4", en: 2 }, regenHp / regenEn
+const extractRegenFromLibItem = (item) => {
+    let hp = { flat: 0, dice: {} };
+    let en = { flat: 0, dice: {} };
+    if (!item || typeof item !== 'object') return { hp, en };
+
+    if (Array.isArray(item.regen)) {
+        hp = addDiceExpressions(hp, item.regen[0]);
+        en = addDiceExpressions(en, item.regen[1]);
+    } else if (item.regen && typeof item.regen === 'object') {
+        hp = addDiceExpressions(hp, item.regen.hp);
+        en = addDiceExpressions(en, item.regen.en);
+    }
+
+    if (item.regenHp !== undefined) hp = addDiceExpressions(hp, item.regenHp);
+    if (item.regenEn !== undefined) en = addDiceExpressions(en, item.regenEn);
+    if (item.regen_hp !== undefined) hp = addDiceExpressions(hp, item.regen_hp);
+    if (item.regen_en !== undefined) en = addDiceExpressions(en, item.regen_en);
 
     return { hp, en };
 };
 
 const formatRegenMetaText = (item) => {
     const { hp, en } = extractRegenFromLibItem(item);
-    if (hp === 0 && en === 0) return '';
+    if (isDiceZero(hp) && isDiceZero(en)) return '';
     const parts = [];
-    if (hp !== 0) parts.push(`${hp > 0 ? '+' : ''}${hp} ХП`);
-    if (en !== 0) parts.push(`${en > 0 ? '+' : ''}${en} ЕН`);
+    if (!isDiceZero(hp)) parts.push(`${formatDiceExpression(hp, { signed: true })} ХП`);
+    if (!isDiceZero(en)) parts.push(`${formatDiceExpression(en, { signed: true })} ЕН`);
     return `Отдых: ${parts.join(', ')}`;
 };
 
@@ -160,16 +294,17 @@ if (typeof window.weaponsLibrary !== 'undefined') {
 }
 
 // Пересчет суммы бонусов регена (regenCurrent) по всем навыкам, действиям, чертам и экипировке персонажа
+// Пересчет суммы бонусов регена (regenCurrent) по всем навыкам, действиям, чертам и экипировке персонажа
 const recalculateCharRegen = (char) => {
-    if (!char) return { hp: 0, en: 0 };
-    let totalHp = 0;
-    let totalEn = 0;
+    if (!char) return { hp: '0', en: '0' };
+    let totalHp = { flat: 0, dice: {} };
+    let totalEn = { flat: 0, dice: {} };
 
     const addFromItem = (libItem) => {
         if (!libItem) return;
         const { hp, en } = extractRegenFromLibItem(libItem);
-        totalHp += hp;
-        totalEn += en;
+        totalHp = addDiceExpressions(totalHp, hp);
+        totalEn = addDiceExpressions(totalEn, en);
     };
 
     ['skills', 'actions', 'traits'].forEach(field => {
@@ -199,7 +334,10 @@ const recalculateCharRegen = (char) => {
         }
     });
 
-    char.regenCurrent = { hp: totalHp, en: totalEn };
+    char.regenCurrent = {
+        hp: formatDiceExpression(totalHp),
+        en: formatDiceExpression(totalEn)
+    };
     return char.regenCurrent;
 };
 
@@ -227,10 +365,10 @@ const getRestConfig = (restType) => {
 // Математика характеристик и уровней
 const calculateLevel = (exp) => {
     const e = Number(exp) || 0;
-    if (e >= 4600) return 8;
-    if (e >= 3800) return 7;
-    if (e >= 3000) return 6;
-    if (e >= 2200) return 5;
+    if (e >= 4500) return 8;
+    if (e >= 3600) return 7;
+    if (e >= 2800) return 6;
+    if (e >= 2100) return 5;
     if (e >= 1400) return 4;
     if (e >= 800) return 3;
     if (e >= 300) return 2;

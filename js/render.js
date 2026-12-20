@@ -610,20 +610,43 @@ const computeRestPreviewData = (char) => {
     const cfg = getRestConfig(state.restType);
     const mult = Math.max(1, parseInt(state.restMultiplier) || 1);
     const hours = cfg.hoursPerStep * mult;
-    const regen = char?.regenCurrent || { hp: 0, en: 0 };
-    const regenHp = Number(regen.hp) || 0;
-    const regenEn = Number(regen.en) || 0;
+    const regen = char?.regenCurrent || { hp: '0', en: '0' };
 
-    const hpCycles = Math.max(0, (cfg.baseHp + regenHp) * mult);
+    const regenHpParsed = parseDiceExpression(regen.hp);
+    const regenEnParsed = parseDiceExpression(regen.en);
+
+    const hpPerStep = addDiceExpressions({ flat: cfg.baseHp, dice: {} }, regenHpParsed);
+    const hpCyclesParsed = multiplyDiceExpression(hpPerStep, mult);
     const campfireHp = (cfg.allowCampfire && state.restCampfire) ? 2 : 0;
-    const totalHp = hpCycles + campfireHp;
+    const totalHpParsed = campfireHp
+        ? addDiceExpressions(hpCyclesParsed, { flat: campfireHp, dice: {} })
+        : hpCyclesParsed;
 
-    const flatEnTotal = (cfg.baseEnFlat + regenEn) * mult;
-    const enFormula = flatEnTotal > 0
-        ? `${mult}d4 + ${flatEnTotal}`
-        : (flatEnTotal < 0 ? `${mult}d4 - ${Math.abs(flatEnTotal)}` : `${mult}d4`);
+    const enPerStep = addDiceExpressions({ flat: cfg.baseEnFlat, dice: { 4: 1 } }, regenEnParsed);
+    const totalEnParsed = multiplyDiceExpression(enPerStep, mult);
 
-    return { cfg, mult, hours, regenHp, regenEn, hpCycles, campfireHp, totalHp, enFormula };
+    const hpFormula = formatDiceExpression(totalHpParsed, { signed: true, spaced: true });
+    const hpCyclesFormula = formatDiceExpression(hpCyclesParsed, { signed: false, spaced: false });
+    const enFormula = formatDiceExpression(totalEnParsed, { signed: true, spaced: true });
+
+    const hpPreviewText = `${hpFormula} ХП${campfireHp ? ` (${hpCyclesFormula} + ${campfireHp})` : ''}`;
+    const enPreviewText = `${enFormula} ЕН`;
+
+    return {
+        cfg,
+        mult,
+        hours,
+        regenHpParsed,
+        regenEnParsed,
+        hasRegenBonus: !isDiceZero(regenHpParsed) || !isDiceZero(regenEnParsed),
+        regenHpLabel: formatDiceExpression(regenHpParsed, { signed: true }),
+        regenEnLabel: formatDiceExpression(regenEnParsed, { signed: true }),
+        campfireHp,
+        totalHpParsed,
+        totalEnParsed,
+        hpPreviewText,
+        enPreviewText
+    };
 };
 
 const renderRestModal = () => {
@@ -642,21 +665,20 @@ const renderRestModal = () => {
         : 'bg-[#1a1a1a] hover:bg-[#252525] border-[#333] text-[#999]';
 
     const ticks = [1, 2, 3, 4, 5, 6].map(n => `<span>${n * p.cfg.hoursPerStep}ч</span>`).join('');
-    const hasRegenBonus = p.regenHp !== 0 || p.regenEn !== 0;
 
     const heartIcon = '<img src="emojis/heart_icon.png" alt="ХП" class="inline-block h-3.5 w-3.5 align-text-bottom mx-0.5 [image-rendering:pixelated]" />';
     const energyIcon = '<img src="emojis/enerdy_icon.png" alt="ЕН" class="inline-block h-3.5 w-3.5 align-text-bottom mx-0.5 [image-rendering:pixelated]" />';
 
     return `
         <div data-rest-backdrop="true" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-            <div class="relative mt-12 bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] flex flex-col animate-[fadeIn_0.15s_ease-out]">
+            <div class="relative mt-14 bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border border-[#383838] flex flex-col animate-[fadeIn_0.15s_ease-out]">
                 <img
                     src="emojis/sleeping_banner.png"
                     alt=""
-                    class="absolute left-1/2 -translate-x-1/2 top-0 -translate-y-[45%] w-[96%] max-w-none pointer-events-none select-none z-20 [image-rendering:pixelated] drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]"
+                    class="absolute left-1/2 -translate-x-1/2 top-0 -translate-y-[45%] w-[106%] sm:w-[110%] max-w-none pointer-events-none select-none z-20 [image-rendering:pixelated] drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]"
                 />
 
-                <div class="px-4 pb-3 pt-[76px] sm:pt-20 border-b border-[#333] flex justify-between items-center bg-[#232323] rounded-t-xl">
+                <div class="px-4 pb-3 pt-[82px] sm:pt-[90px] border-b border-[#333] flex justify-between items-center bg-[#232323] rounded-t-xl">
                     <div class="flex items-center gap-2">
                         <span class="text-lg">🌙</span>
                         <h2 class="text-lg font-semibold text-[#e0e0e0]">Отдохнуть?</h2>
@@ -728,16 +750,16 @@ const renderRestModal = () => {
                     ` : ''}
 
                     <div class="bg-[#161616] border border-[#333] rounded-lg p-3 flex flex-col gap-1.5">
-                        <div class="flex items-center justify-between text-xs text-[#888]">
+                        <div class="flex items-center justify-between gap-2 text-xs text-[#888]">
                             <span>Будет восстановлено:</span>
-                            <span class="font-mono ${hasRegenBonus ? 'text-emerald-400' : 'text-[#555]'}">
-                                Навыки/экип: ${p.regenHp >= 0 ? '+' : ''}${p.regenHp} ХП, ${p.regenEn >= 0 ? '+' : ''}${p.regenEn} ЕН
+                            <span class="font-mono text-right ${p.hasRegenBonus ? 'text-emerald-400' : 'text-[#555]'}">
+                                Навыки/экип: ${escapeHTML(p.regenHpLabel)} ХП, ${escapeHTML(p.regenEnLabel)} ЕН
                             </span>
                         </div>
                         <div class="flex items-center justify-around pt-1 font-mono text-base font-bold">
-                            <span id="rest-preview-hp" class="text-red-400">+${p.totalHp} ХП${p.campfireHp ? ` (${p.hpCycles}+${p.campfireHp})` : ''}</span>
+                            <span id="rest-preview-hp" class="text-red-400">${escapeHTML(p.hpPreviewText)}</span>
                             <span class="text-[#444]">|</span>
-                            <span id="rest-preview-en" class="text-amber-400">+${p.enFormula} ЕН</span>
+                            <span id="rest-preview-en" class="text-amber-400">${escapeHTML(p.enPreviewText)}</span>
                         </div>
                     </div>
                 </div>
