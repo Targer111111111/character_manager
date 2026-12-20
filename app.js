@@ -15,10 +15,10 @@ const updateRestPreview = () => {
     if (durationLabel) durationLabel.textContent = `${p.hours}ч (×${p.mult})`;
 
     const hpEl = document.getElementById('rest-preview-hp');
-    if (hpEl) hpEl.textContent = `+${p.totalHp} ХП${p.campfireHp ? ` (${p.hpCycles}+${p.campfireHp})` : ''}`;
+    if (hpEl) hpEl.textContent = p.hpPreviewText;
 
     const enEl = document.getElementById('rest-preview-en');
-    if (enEl) enEl.textContent = `+${p.enFormula} ЕН`;
+    if (enEl) enEl.textContent = p.enPreviewText;
 };
 
 const performRest = () => {
@@ -28,14 +28,11 @@ const performRest = () => {
     recalculateCharRegen(char);
     const p = computeRestPreviewData(char);
 
-    const rolls = [];
-    for (let i = 0; i < p.mult; i++) {
-        rolls.push(Math.floor(Math.random() * 4) + 1);
-    }
-    const diceSum = rolls.reduce((acc, r) => acc + r, 0);
-    const flatEnSum = (p.cfg.baseEnFlat + p.regenEn) * p.mult;
-    const totalEnGain = Math.max(0, diceSum + flatEnSum);
-    const totalHpGain = p.totalHp;
+    const hpRoll = rollDiceExpression(p.totalHpParsed);
+    const enRoll = rollDiceExpression(p.totalEnParsed);
+
+    const totalHpGain = Math.max(0, hpRoll.total);
+    const totalEnGain = Math.max(0, enRoll.total);
 
     const curHp = Number(char.hpCurrent) || 0;
     const curEn = Number(char.enCurrent) || 0;
@@ -59,8 +56,9 @@ const performRest = () => {
     char.enCurrent = newEn;
     state.isRestModalOpen = false;
 
-    const flatSuffix = flatEnSum > 0 ? `+${flatEnSum}` : (flatEnSum < 0 ? `${flatEnSum}` : '');
-    showToast(`🌙 ${p.cfg.label} (${p.hours}ч): ХП +${actualHpGain}, ЕН +${actualEnGain} (1d4: ${rolls.join('+')}${flatSuffix})`);
+    const hpDetail = hpRoll.hasDice ? ` (${hpRoll.breakdown})` : '';
+    const enDetail = enRoll.hasDice ? ` (${enRoll.breakdown})` : '';
+    showToast(`🌙 ${p.cfg.label} (${p.hours}ч): ХП +${actualHpGain}${hpDetail}, ЕН +${actualEnGain}${enDetail}`);
 };
 
 const updateBodyDisplay = () => {
