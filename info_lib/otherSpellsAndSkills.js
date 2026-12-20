@@ -175,15 +175,18 @@ Object.assign(window.parsedDndLibrary, {
     "Болезни": {
         "Инсомния": {
             type: "Disease",
-            description: "попытки наложыть на вас :sleepy_effect_icon_high:, идут с помехой, исключение: порог смерти, на отдыхе вост на 2ен и 2хп меньше"
+            description: "попытки наложыть на вас :sleepy_effect_icon_high:, идут с помехой, исключение: порог смерти. На отдыхе вост на 2ен и 2хп меньше",
+            regen: [-2, -2]
         },
         "Заражение": {
             type: "Disease",
-            description: "Начало акта владелец получает::poisoned_icon:, началао дня -1хп"
+            description: "Начало акта владелец получает::poisoned_icon:, началао дня -1хп",
+            regen: [-1, 0]
         },
         "Параноя": {
             type: "Disease",
-            description: "на отдыхе вост на -3 ен меньше, макс ен +4"
+            description: "на отдыхе вост на -3 ен меньше, макс ен +4",
+            regen: [0, -3]
         },
         "Глисты": {
             type: "Disease",
