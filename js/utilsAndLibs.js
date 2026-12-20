@@ -557,7 +557,7 @@ const renderSearchResultsHTML = (query, char) => {
             badgeText = 'Предмет';
             badgeClass = 'bg-emerald-900/30 text-emerald-300 border-emerald-700/50';
         } else {
-            const rawType = String(d.type || '').toLowerCase();
+           const rawType = String(d.type || '').toLowerCase();
             if (rawType === 'skill') {
                 badgeText = 'Навык';
                 badgeClass = 'bg-blue-900/30 text-purple-300 border-purple-700/50';

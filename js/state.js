@@ -58,9 +58,9 @@ const loadLocalCharacters = () => {
                         wisdom: DICE_MODIFIER_OPTIONS.includes(char.wisdom) ? char.wisdom : '0',
                         consCurrent: char.consCurrent ?? 0,
                         consMax: char.consMax ?? 0,
-                        regenCurrent: char.regenCurrent && typeof char.regenCurrent === 'object'
-                            ? { hp: Number(char.regenCurrent.hp) || 0, en: Number(char.regenCurrent.en) || 0 }
-                            : { hp: 0, en: 0 },
+                       regenCurrent: char.regenCurrent && typeof char.regenCurrent === 'object'
+                            ? { hp: char.regenCurrent.hp ?? '0', en: char.regenCurrent.en ?? '0' }
+                            : { hp: '0', en: '0' },
                         hiddenStats: Array.isArray(char.hiddenStats) ? char.hiddenStats : [...DEFAULT_HIDDEN_STATS]
                     };
                     if (typeof recalculateCharRegen === 'function') {
