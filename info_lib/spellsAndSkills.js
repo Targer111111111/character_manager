@@ -203,7 +203,7 @@ Object.assign(window.parsedDndLibrary, {
             },
             "Очищение": {
                 type: "Action",
-                description: "бонусное, СЛ:6, избавляет владельца от :poisoned_icon:",
+                description: "бонусное, снимает с цели до трех :poisoned_icon:",
                 difficulty: 6,
                 actionType: "помощь"
             },
