@@ -557,11 +557,17 @@ const renderSearchResultsHTML = (query, char) => {
             badgeText = 'Предмет';
             badgeClass = 'bg-emerald-900/30 text-emerald-300 border-emerald-700/50';
         } else {
-            const isSkill = String(d.type || '').toLowerCase() === 'skill';
-            badgeText = isSkill ? 'Навык' : 'Действие';
-            badgeClass = isSkill
-                ? 'bg-purple-900/30 text-purple-300 border-purple-700/50'
-                : 'bg-blue-900/30 text-blue-300 border-blue-700/50';
+            const rawType = String(d.type || '').toLowerCase();
+            if (rawType === 'skill') {
+                badgeText = 'Навык';
+                badgeClass = 'bg-blue-900/30 text-purple-300 border-purple-700/50';
+            } else if (rawType === 'disease') {
+                badgeText = 'Болезнь';
+                badgeClass = 'bg-red-900/30 text-green-300 border-red-700/50';
+            } else {
+                badgeText = 'Действие';
+                badgeClass = 'bg-blue-900/30 text-blue-300 border-blue-700/50';
+            }
 
             const { sl, cost, type } = computeActionFieldsFromLib(char, d);
             if (type) tags.push(`Тип: ${type}`);
