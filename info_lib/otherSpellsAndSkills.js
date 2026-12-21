@@ -83,14 +83,15 @@ Object.assign(window.parsedDndLibrary, {
     "Магия": {
         "Глиф огня": {
             type: "Action",
-            description: "4ен, 1d6+2, накладывает::burn_effect_icon_high: создает поток огня высотой полтора метра(закл)",
+            description: "1d6+2, накладывает::burn_effect_icon_high: создает поток огня высотой полтора метра(закл)",
+            difficulty: 4,
             cost: 4,
             costType: "ен",
             actionType: "закл"
         },
         "Глиф льда": {
             type: "Action",
-            description: "2ен СЛ:4 опускает температру области воздейтсвия ниже -10 градусов, за 6 секунд(закл)",
+            description: "опускает температру области воздейтсвия ниже -10 градусов, меньше чем за 6 секунд(закл)",
             difficulty: 4,
             cost: 2,
             costType: "ен",
@@ -98,14 +99,14 @@ Object.assign(window.parsedDndLibrary, {
         },
         "Глиф земли": {
             type: "Action",
-            description: "2ен,  стиумулирует рост семян травянистых растений, при этом снижая их репродуктивную функцию(закл)",
+            description: "стиумулирует рост семян травянистых растений, при этом снижая их репродуктивную функцию(закл)",
             cost: 2,
             costType: "ен",
             actionType: "закл"
         },
         "Глиф света": {
             type: "Action",
-            description: "2ен, СЛ:2 создает пучок света что парит над местом призыва, радиус освещения 2м(закл)",
+            description: "создает пучок света что парит над местом призыва, радиус освещения 2м(закл)",
             difficulty: 2,
             cost: 2,
             costType: "ен",
@@ -119,8 +120,8 @@ Object.assign(window.parsedDndLibrary, {
         },
         "Трикветр молнии": {
             type: "Action",
-            description: "5ен, СЛ:5, 2d4урн, Создает поток энергии, ищущий ближайший объект для разряда, накладывает: <:electrified_effect_icon_high:1554183496417804368>(закл)",
-            difficulty: 5,
+            description: "2d4урн, Создает поток энергии, ищущий ближайший объект для разряда, накладывает::electrified_effect_icon_high: (закл)",
+            difficulty: 4,
             cost: 5,
             costType: "ен",
             actionType: "закл"
@@ -152,7 +153,7 @@ Object.assign(window.parsedDndLibrary, {
         },
         "Ведьмин вард": {
             type: "Action",
-            description: "2хп, на отдыхе создайте охранный знак и человек на посту получит +3 к внимательности(закл)",
+            description: "на отдыхе создайте охранный знак и человек на посту получит +3 к внимательности(закл)",
             cost: 2,
             costType: "хп",
             actionType: "закл"
@@ -166,7 +167,7 @@ Object.assign(window.parsedDndLibrary, {
         },
         "Магический берсерк": {
             type: "Action",
-            description: "5ен, след 60 сек трикветры и глифы не тратят ен(боевой закл)",
+            description: "бонусное, цель получает эффект: магический импульc x3, + уязвимость",
             cost: 5,
             costType: "ен",
             actionType: "боевой закл"
