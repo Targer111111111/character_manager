@@ -361,6 +361,23 @@ Object.assign(window.parsedDndLibrary, {
                 costType: "ен",
                 actionType: "Помощь"
             },
+            "Мазь": {
+                type: "Action",
+                description: "бонусное, цель вост 2хп, если на вас есть эффект :regen_icon_high:, то цель вост доп 1d6+1хп",
+                actionType: "Помощь"
+            },
+            "Подуть на ранку": {
+                type: "Action",
+                description: "бонусное, снимает с команды один дебаф уменьшенной :arrmor_icon_high:, наложенный через эффект::burn_effect_icon_high:",
+                cost: 4,
+                costType: "ен",
+                actionType: "Помощь"
+            },
+            "Ампутация": {
+                type: "Action",
+                description: "вы всегда имеете при себе небольшую пилу для конечностей, ампутировав кому то ею конечность, цель не получит ни урона ни дополнительных болезней или эффектов, СЛ мед:11, вост 1d6хп",
+                actionType: "Помощь"
+            },
             "Медицинский присмотр": {
                 type: "Action",
                 description: "вы тратите отдых на то что бы присмотреть за сущ, и в таком случае эффект его болезней не будет активен весь след день",
@@ -368,6 +385,12 @@ Object.assign(window.parsedDndLibrary, {
             }
         },
         "Ур3": {
+             "Аптечный спирт": {
+                type: "Action",
+                description: "бонусное, во время актана вост 2хп, на отдыхе СЛ:7, снимает болезни: восполение, на отдыхе раз в день можно выпить и тогда при СЛ:7, -1стрс",
+                difficulty: 7,
+                actionType: "Помощь"
+            },
              "Шитье: Ткач": {
                 type: "Skill",
                 description: "эволюция навыка: шитье, навык что позволяет более эффективно создать предметы класификации ткань, дает знание о крафте бинтов, а действие: зашивание, вост доп 1d4хп"
@@ -378,6 +401,13 @@ Object.assign(window.parsedDndLibrary, {
                 regen: [+5, 0]
 
             },
+            "Иссечение": {
+                type: "Action",
+                description: "наносит сущ 3урн, снимает все метки одного типа с цели",
+                cost: 3,
+                costType: "ен",
+                actionType: "прием"
+            },
             "Зашивание": {
                 type: "Action",
                 description: "снимает все :bleeding_effect_icon_high:",
@@ -386,6 +416,12 @@ Object.assign(window.parsedDndLibrary, {
             }
         },
         "Ур4": {
+             "Инъекция": {
+                type: "Action",
+                description: "бонусное, на 60сек(10ходов) цель станет неуязвимой к любому эффекту на выбор из след::bleeding_effect_icon_high: :poisoned_icon: :stupefaction_effect_icon_hight: :stress_effect_icon_high: :burn_effect_icon_high:, одновременно неуязвимой может быть только две цели",
+                difficulty: 4,
+                actionType: "Помощь"
+            },
         },
         "Ур5": {
         },
