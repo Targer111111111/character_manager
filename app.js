@@ -21,6 +21,29 @@ const updateRestPreview = () => {
     if (enEl) enEl.textContent = p.enPreviewText;
 };
 
+const addDiseaseToChar = (char, diseaseName) => {
+    if (!Array.isArray(char.skills)) char.skills = [];
+    const targetKey = diseaseName.trim().toLowerCase();
+    const alreadyHas = char.skills.some(s => (s?.name || '').trim().toLowerCase() === targetKey);
+    if (alreadyHas) {
+        return `Болезнь «${diseaseName}» уже есть в списке навыков.`;
+    }
+
+    const emptySlot = char.skills.find(s => !s?.name || !s.name.trim());
+    if (emptySlot) {
+        emptySlot.name = diseaseName;
+        emptySlot.status = 3; // 🦠
+        return `Болезнь «${diseaseName}» добавлена в список навыков.`;
+    }
+
+    if (char.skills.length < 15) {
+        char.skills.push({ name: diseaseName, val: '', status: 3 });
+        return `Болезнь «${diseaseName}» добавлена в список навыков.`;
+    }
+
+    return `Нет свободных слотов в «Навыках» — добавьте болезнь «${diseaseName}» вручную.`;
+};
+
 const performRest = () => {
     const char = state.characters.find(c => c.id === state.currentCharacterId);
     if (!char) return;
@@ -31,34 +54,91 @@ const performRest = () => {
     const hpRoll = rollDiceExpression(p.totalHpParsed);
     const enRoll = rollDiceExpression(p.totalEnParsed);
 
-    const totalHpGain = Math.max(0, hpRoll.total);
-    const totalEnGain = Math.max(0, enRoll.total);
+    let totalHpGain = Math.max(0, hpRoll.total);
+    let totalEnGain = Math.max(0, enRoll.total);
+
+    // Бросок d20 на случайное событие (для сна длительностью <= 12ч)
+    const shouldRollEvent = p.hours <= 12;
+    const d20Roll = shouldRollEvent ? (Math.floor(Math.random() * 20) + 1) : null;
+    const event = d20Roll !== null ? getSleepEventByRoll(d20Roll) : null;
+
+    if (event) {
+        if (event.cancelRest) {
+            totalHpGain = 0;
+            totalEnGain = 0;
+        } else {
+            if (event.cancelHp) totalHpGain = 0;
+            if (event.hpMult) totalHpGain = totalHpGain * event.hpMult;
+        }
+        if (event.hpDelta > 0) totalHpGain += event.hpDelta;
+        if (event.enDelta > 0) totalEnGain += event.enDelta;
+    }
 
     const curHp = Number(char.hpCurrent) || 0;
     const curEn = Number(char.enCurrent) || 0;
+    const curStrs = Number(char.strsCurrent) || 0;
+    const strsMax = Number(char.strsMax) || 10;
 
-    let newHp = curHp + totalHpGain;
+    let newHp = curHp + Math.max(0, totalHpGain);
     if (char.hpMax !== '' && char.hpMax !== null && char.hpMax !== undefined) {
         const hpMaxTotal = (Number(char.hpMax) || 0) + getBuffForStat(char, 'hpMax');
         newHp = curHp >= hpMaxTotal ? curHp : Math.min(hpMaxTotal, newHp);
     }
+    if (event && event.hpDelta < 0) {
+        newHp = Math.max(0, newHp + event.hpDelta);
+    }
 
-    let newEn = curEn + totalEnGain;
+    let newEn = curEn + Math.max(0, totalEnGain);
     if (char.enMax !== '' && char.enMax !== null && char.enMax !== undefined) {
         const enMaxTotal = (Number(char.enMax) || 0) + getBuffForStat(char, 'enMax');
         newEn = curEn >= enMaxTotal ? curEn : Math.min(enMaxTotal, newEn);
     }
+    if (event && event.enDelta < 0) {
+        newEn = Math.max(0, newEn + event.enDelta);
+    }
+
+    let newStrs = curStrs;
+    if (event && event.strsDelta) {
+        newStrs = Math.max(0, Math.min(strsMax, curStrs + event.strsDelta));
+    }
+
+    let diseaseNote = '';
+    if (event && event.addDisease) {
+        diseaseNote = addDiseaseToChar(char, event.addDisease);
+        recalculateCharRegen(char);
+    }
 
     const actualHpGain = newHp - curHp;
     const actualEnGain = newEn - curEn;
+    const actualStrsDelta = newStrs - curStrs;
 
     char.hpCurrent = newHp;
     char.enCurrent = newEn;
+    char.strsCurrent = newStrs;
     state.isRestModalOpen = false;
 
-    const hpDetail = hpRoll.hasDice ? ` (${hpRoll.breakdown})` : '';
-    const enDetail = enRoll.hasDice ? ` (${enRoll.breakdown})` : '';
-    showToast(`🌙 ${p.cfg.label} (${p.hours}ч): ХП +${actualHpGain}${hpDetail}, ЕН +${actualEnGain}${enDetail}`);
+    const hpDetail = (!event?.cancelRest && !event?.cancelHp && hpRoll.hasDice) ? `ХП: ${hpRoll.breakdown}` : '';
+    const enDetail = (!event?.cancelRest && enRoll.hasDice) ? `ЕН: ${enRoll.breakdown}` : '';
+    const rollDetails = [hpDetail, enDetail].filter(Boolean).join(' • ');
+
+    if (event) {
+        state.restResult = {
+            roll: d20Roll,
+            event,
+            restLabel: p.cfg.label,
+            hours: p.hours,
+            actualHpGain,
+            actualEnGain,
+            actualStrsDelta,
+            diseaseNote,
+            rollDetails
+        };
+        render();
+    } else {
+        const rollPrefix = d20Roll !== null ? `🎲 d20: ${d20Roll} (спокойный сон) — ` : '';
+        const detailSuffix = rollDetails ? ` (${rollDetails})` : '';
+        showToast(`🌙 ${rollPrefix}${p.cfg.label} (${p.hours}ч): ХП +${actualHpGain}, ЕН +${actualEnGain}${detailSuffix}`);
+    }
 };
 
 const updateBodyDisplay = () => {
@@ -186,7 +266,12 @@ document.addEventListener('keydown', (e) => {
         return;
     }
 
-    if (e.key === 'Escape') {
+if (e.key === 'Escape') {
+        if (state.restResult) {
+            state.restResult = null;
+            render();
+            return;
+        }
         if (state.isRestModalOpen) {
             state.isRestModalOpen = false;
             render();
@@ -467,6 +552,12 @@ document.getElementById('app').addEventListener('click', (e) => {
         return;
     }
 
+    if (e.target.getAttribute('data-rest-result-backdrop') === 'true') {
+        state.restResult = null;
+        render();
+        return;
+    }
+
     const actionBtn = e.target.closest('[data-action]');
     if (!actionBtn) return;
 
@@ -488,6 +579,11 @@ document.getElementById('app').addEventListener('click', (e) => {
     }
     else if (action === 'close-rest') {
         state.isRestModalOpen = false;
+        render();
+    }
+
+    else if (action === 'close-rest-result') {
+        state.restResult = null;
         render();
     }
   else if (action === 'set-rest-type') {
