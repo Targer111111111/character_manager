@@ -777,6 +777,94 @@ const renderRestModal = () => {
     `;
 };
 
+const renderRestResultModal = () => {
+    const res = state.restResult;
+    if (!res) return '';
+
+    const toneMap = {
+        bad: {
+            border: 'border-red-700/60',
+            badge: 'bg-red-900/40 border-red-500/50 text-red-300',
+            icon: '👁️'
+        },
+        warn: {
+            border: 'border-amber-700/60',
+            badge: 'bg-amber-900/40 border-amber-500/50 text-amber-300',
+            icon: '🕯️'
+        },
+        mystic: {
+            border: 'border-purple-600/60',
+            badge: 'bg-purple-900/40 border-purple-400/50 text-purple-200',
+            icon: '✨'
+        },
+        good: {
+            border: 'border-emerald-600/60',
+            badge: 'bg-emerald-900/40 border-emerald-400/50 text-emerald-300',
+            icon: '☀️'
+        }
+    };
+    const style = toneMap[res.event.tone] || toneMap.warn;
+    const fmtDelta = (val) => (val > 0 ? `+${val}` : String(val));
+
+    const statsSummary = [
+        `<span class="${res.actualHpGain > 0 ? 'text-green-400' : (res.actualHpGain < 0 ? 'text-red-400' : 'text-[#888]')}">ХП: ${fmtDelta(res.actualHpGain)}</span>`,
+        `<span class="${res.actualEnGain > 0 ? 'text-amber-300' : (res.actualEnGain < 0 ? 'text-red-400' : 'text-[#888]')}">ЕН: ${fmtDelta(res.actualEnGain)}</span>`,
+        res.actualStrsDelta !== 0
+            ? `<span class="${res.actualStrsDelta > 0 ? 'text-red-400' : 'text-emerald-400'}">СТРС: ${fmtDelta(res.actualStrsDelta)}</span>`
+            : ''
+    ].filter(Boolean).join('<span class="text-[#444]">|</span>');
+
+    return `
+        <div data-rest-result-backdrop="true" class="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+            <div class="bg-[#1e1e1e] w-full max-w-md rounded-xl shadow-2xl border ${style.border} overflow-hidden flex flex-col animate-[fadeIn_0.15s_ease-out]">
+                <div class="p-4 border-b border-[#333] flex items-center justify-between bg-[#232323]">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">${style.icon}</span>
+                        <h2 class="text-base sm:text-lg font-semibold text-[#eee]">${escapeHTML(res.event.title)}</h2>
+                    </div>
+                    <span class="text-xs font-mono font-bold px-2 py-1 rounded border ${style.badge}">🎲 d20: ${res.roll}</span>
+                </div>
+
+                <div class="p-4 flex flex-col gap-3.5">
+                    <blockquote class="bg-[#161616] border-l-2 border-[#555] rounded-r-lg px-3.5 py-3 text-sm text-[#e0e0e0] italic leading-relaxed">
+                        «${escapeHTML(res.event.text)}»
+                    </blockquote>
+
+                    <div class="text-xs font-mono px-3 py-2 rounded-lg border ${style.badge} text-center font-semibold">
+                        ${escapeHTML(res.event.effectLabel)}
+                    </div>
+
+                    ${res.diseaseNote ? `
+                        <div class="text-xs text-amber-300 bg-amber-900/20 border border-amber-700/40 rounded-lg px-3 py-2 text-center">
+                            🦠 ${escapeHTML(res.diseaseNote)}
+                        </div>
+                    ` : ''}
+
+                    <div class="bg-[#161616] border border-[#333] rounded-lg p-3 flex flex-col gap-1.5">
+                        <div class="text-[11px] text-[#777] text-center">
+                            Итог (${escapeHTML(res.restLabel)}, ${res.hours}ч)
+                        </div>
+                        <div class="flex items-center justify-around font-mono text-sm font-bold">
+                            ${statsSummary}
+                        </div>
+                        ${res.rollDetails ? `
+                            <div class="text-[11px] text-[#666] font-mono text-center pt-1 border-t border-[#262626]">
+                                ${escapeHTML(res.rollDetails)}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+
+                <div class="p-3 border-t border-[#333] bg-[#232323]">
+                    <button data-action="close-rest-result" class="w-full py-2.5 bg-[#333] hover:bg-[#444] text-white rounded-md transition-colors font-medium text-sm border border-[#4a4a4a] active:scale-[0.98]">
+                        Проснуться
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+};
+
 const render = () => {
     const activeChar = state.characters.find(c => c.id === state.currentCharacterId);
     if (activeChar && typeof recalculateCharRegen === 'function') {
@@ -790,5 +878,6 @@ const render = () => {
         ${renderCharacter()}
         ${renderModal()}
         ${renderRestModal()}
+        ${renderRestResultModal()}
     `;
 };

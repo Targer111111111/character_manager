@@ -79,6 +79,7 @@ const state = {
     currentCharacterId: null,
     isModalOpen: false,
     isRestModalOpen: false,
+    restResult: null,
     restType: 'medium',
     restMultiplier: 1,
     restCampfire: false,
