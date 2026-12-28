@@ -626,27 +626,51 @@ const computeRestPreviewData = (char) => {
     const totalEnParsed = multiplyDiceExpression(enPerStep, mult);
 
     const hpFormula = formatDiceExpression(totalHpParsed, { signed: true, spaced: true });
-    const hpCyclesFormula = formatDiceExpression(hpCyclesParsed, { signed: false, spaced: false });
     const enFormula = formatDiceExpression(totalEnParsed, { signed: true, spaced: true });
 
-    const hpPreviewText = `${hpFormula} ХП${campfireHp ? ` (${hpCyclesFormula} + ${campfireHp})` : ''}`;
-    const enPreviewText = `${enFormula} ЕН`;
+    const sources = [];
+    if (campfireHp) {
+        sources.push({ name: '🔥 Костер', detail: `+${campfireHp} ХП` });
+    }
+    if (typeof getCharRegenSources === 'function') {
+        getCharRegenSources(char).forEach(src => {
+            const hpScaled = multiplyDiceExpression(src.hp, mult);
+            const enScaled = multiplyDiceExpression(src.en, mult);
+            const parts = [];
+            if (!isDiceZero(hpScaled)) parts.push(`${formatDiceExpression(hpScaled, { signed: true })} ХП`);
+            if (!isDiceZero(enScaled)) parts.push(`${formatDiceExpression(enScaled, { signed: true })} ЕН`);
+            if (parts.length > 0) {
+                sources.push({ name: src.name, detail: parts.join(', ') });
+            }
+        });
+    }
 
     return {
         cfg,
         mult,
         hours,
-        regenHpParsed,
-        regenEnParsed,
-        hasRegenBonus: !isDiceZero(regenHpParsed) || !isDiceZero(regenEnParsed),
-        regenHpLabel: formatDiceExpression(regenHpParsed, { signed: true }),
-        regenEnLabel: formatDiceExpression(regenEnParsed, { signed: true }),
         campfireHp,
         totalHpParsed,
         totalEnParsed,
-        hpPreviewText,
-        enPreviewText
+        sources,
+        hpPreviewText: `${hpFormula} ХП`,
+        enPreviewText: `${enFormula} ЕН`
     };
+};
+
+const renderRestSourcesTooltipHTML = (sources) => {
+    if (!sources || sources.length === 0) return '';
+    return `
+        <div class="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[calc(100vw-3rem)] bg-[#161616] border border-[#444] rounded-lg p-2.5 shadow-2xl text-xs text-[#d4d4d4] z-30 pointer-events-none flex flex-col gap-1">
+            <div class="text-[10px] uppercase tracking-wider text-[#777] font-semibold border-b border-[#2c2c2c] pb-1">Источники</div>
+            ${sources.map(src => `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="truncate text-[#ccc]">${escapeHTML(src.name)}</span>
+                    <span class="font-mono text-emerald-400 flex-shrink-0">${escapeHTML(src.detail)}</span>
+                </div>
+            `).join('')}
+        </div>
+    `;
 };
 
 const renderRestModal = () => {
@@ -701,19 +725,12 @@ const renderRestModal = () => {
                 </div>
 
                 <div class="p-4 flex flex-col gap-4">
-                    <div class="text-xs text-[#888] flex items-center justify-between bg-[#181818] border border-[#2d2d2d] rounded-lg px-3 py-2">
-                        <span class="truncate font-medium text-[#ccc]">${escapeHTML(char.name) || 'Без имени'}</span>
-                        <span class="font-mono flex-shrink-0">ХП: ${char.hpCurrent}/${char.hpMax === '' ? '-' : Number(char.hpMax) + getBuffForStat(char, 'hpMax')} • ЕН: ${char.enCurrent}/${char.enMax === '' ? '-' : Number(char.enMax) + getBuffForStat(char, 'enMax')}</span>
-                    </div>
-
                     <div class="grid grid-cols-2 gap-2.5">
-                        <button data-action="set-rest-type" data-rest-type="medium" class="p-3 rounded-lg border text-left transition-all flex flex-col gap-1 ${mediumBtnClass}">
-                            <span class="font-semibold text-sm">Средний</span>
-                            <span class="text-[11px] opacity-80 font-mono">2 ХП, 1d4 ЕН / 12ч</span>
+                        <button data-action="set-rest-type" data-rest-type="medium" class="py-3 px-4 rounded-lg border text-center transition-all font-semibold text-sm ${mediumBtnClass}">
+                            Средний
                         </button>
-                        <button data-action="set-rest-type" data-rest-type="long" class="p-3 rounded-lg border text-left transition-all flex flex-col gap-1 ${longBtnClass}">
-                            <span class="font-semibold text-sm">Большой</span>
-                            <span class="text-[11px] opacity-80 font-mono">5 ХП, 1d4+2 ЕН / 12ч</span>
+                        <button data-action="set-rest-type" data-rest-type="long" class="py-3 px-4 rounded-lg border text-center transition-all font-semibold text-sm ${longBtnClass}">
+                            Большой
                         </button>
                     </div>
 
@@ -749,18 +766,11 @@ const renderRestModal = () => {
                         </label>
                     ` : ''}
 
-                    <div class="bg-[#161616] border border-[#333] rounded-lg p-3 flex flex-col gap-1.5">
-                        <div class="flex items-center justify-between gap-2 text-xs text-[#888]">
-                            <span>Будет восстановлено:</span>
-                            <span class="font-mono text-right ${p.hasRegenBonus ? 'text-emerald-400' : 'text-[#555]'}">
-                                Навыки/экип: ${escapeHTML(p.regenHpLabel)} ХП, ${escapeHTML(p.regenEnLabel)} ЕН
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-around pt-1 font-mono text-base font-bold">
-                            <span id="rest-preview-hp" class="text-red-400">${escapeHTML(p.hpPreviewText)}</span>
-                            <span class="text-[#444]">|</span>
-                            <span id="rest-preview-en" class="text-amber-400">${escapeHTML(p.enPreviewText)}</span>
-                        </div>
+                    <div class="relative group bg-[#161616] border border-[#333] rounded-lg p-3 flex items-center justify-around font-mono text-base font-bold">
+                        <span id="rest-preview-hp" class="text-red-400">${escapeHTML(p.hpPreviewText)}</span>
+                        <span class="text-[#444]">|</span>
+                        <span id="rest-preview-en" class="text-amber-400">${escapeHTML(p.enPreviewText)}</span>
+                        <div id="rest-sources-tooltip">${renderRestSourcesTooltipHTML(p.sources)}</div>
                     </div>
                 </div>
 
@@ -804,15 +814,6 @@ const renderRestResultModal = () => {
         }
     };
     const style = toneMap[res.event.tone] || toneMap.warn;
-    const fmtDelta = (val) => (val > 0 ? `+${val}` : String(val));
-
-    const statsSummary = [
-        `<span class="${res.actualHpGain > 0 ? 'text-green-400' : (res.actualHpGain < 0 ? 'text-red-400' : 'text-[#888]')}">ХП: ${fmtDelta(res.actualHpGain)}</span>`,
-        `<span class="${res.actualEnGain > 0 ? 'text-amber-300' : (res.actualEnGain < 0 ? 'text-red-400' : 'text-[#888]')}">ЕН: ${fmtDelta(res.actualEnGain)}</span>`,
-        res.actualStrsDelta !== 0
-            ? `<span class="${res.actualStrsDelta > 0 ? 'text-red-400' : 'text-emerald-400'}">СТРС: ${fmtDelta(res.actualStrsDelta)}</span>`
-            : ''
-    ].filter(Boolean).join('<span class="text-[#444]">|</span>');
 
     return `
         <div data-rest-result-backdrop="true" class="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
@@ -832,26 +833,6 @@ const renderRestResultModal = () => {
 
                     <div class="text-xs font-mono px-3 py-2 rounded-lg border ${style.badge} text-center font-semibold">
                         ${escapeHTML(res.event.effectLabel)}
-                    </div>
-
-                    ${res.diseaseNote ? `
-                        <div class="text-xs text-amber-300 bg-amber-900/20 border border-amber-700/40 rounded-lg px-3 py-2 text-center">
-                            🦠 ${escapeHTML(res.diseaseNote)}
-                        </div>
-                    ` : ''}
-
-                    <div class="bg-[#161616] border border-[#333] rounded-lg p-3 flex flex-col gap-1.5">
-                        <div class="text-[11px] text-[#777] text-center">
-                            Итог (${escapeHTML(res.restLabel)}, ${res.hours}ч)
-                        </div>
-                        <div class="flex items-center justify-around font-mono text-sm font-bold">
-                            ${statsSummary}
-                        </div>
-                        ${res.rollDetails ? `
-                            <div class="text-[11px] text-[#666] font-mono text-center pt-1 border-t border-[#262626]">
-                                ${escapeHTML(res.rollDetails)}
-                            </div>
-                        ` : ''}
                     </div>
                 </div>
 

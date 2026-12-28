@@ -295,16 +295,16 @@ if (typeof window.weaponsLibrary !== 'undefined') {
 
 // Пересчет суммы бонусов регена (regenCurrent) по всем навыкам, действиям, чертам и экипировке персонажа
 // Пересчет суммы бонусов регена (regenCurrent) по всем навыкам, действиям, чертам и экипировке персонажа
-const recalculateCharRegen = (char) => {
-    if (!char) return { hp: '0', en: '0' };
-    let totalHp = { flat: 0, dice: {} };
-    let totalEn = { flat: 0, dice: {} };
+// Список источников бонусов/штрафов регена (для всплывающей подсказки в окне отдыха)
+const getCharRegenSources = (char) => {
+    if (!char) return [];
+    const sources = [];
 
-    const addFromItem = (libItem) => {
+    const collectFromItem = (rawName, libItem) => {
         if (!libItem) return;
         const { hp, en } = extractRegenFromLibItem(libItem);
-        totalHp = addDiceExpressions(totalHp, hp);
-        totalEn = addDiceExpressions(totalEn, en);
+        if (isDiceZero(hp) && isDiceZero(en)) return;
+        sources.push({ name: rawName.trim(), hp, en });
     };
 
     ['skills', 'actions', 'traits'].forEach(field => {
@@ -314,7 +314,7 @@ const recalculateCharRegen = (char) => {
             const key = rawName.trim().toLowerCase();
             if (!key) return;
             if (window.flatLibraryFull && window.flatLibraryFull[key]) {
-                addFromItem(window.flatLibraryFull[key]);
+                collectFromItem(rawName, window.flatLibraryFull[key]);
             }
         });
     });
@@ -326,12 +326,26 @@ const recalculateCharRegen = (char) => {
         if (!key) return;
 
         if (window.flatItemLibraryFull && window.flatItemLibraryFull[key]) {
-            addFromItem(window.flatItemLibraryFull[key]);
+            collectFromItem(rawName, window.flatItemLibraryFull[key]);
         } else if (window.flatWeaponsLibrary && window.flatWeaponsLibrary[key]) {
-            addFromItem(window.flatWeaponsLibrary[key]);
+            collectFromItem(rawName, window.flatWeaponsLibrary[key]);
         } else if (window.flatLibraryFull && window.flatLibraryFull[key]) {
-            addFromItem(window.flatLibraryFull[key]);
+            collectFromItem(rawName, window.flatLibraryFull[key]);
         }
+    });
+
+    return sources;
+};
+
+// Пересчет суммы бонусов регена (regenCurrent) по всем навыкам, действиям, чертам и экипировке персонажа
+const recalculateCharRegen = (char) => {
+    if (!char) return { hp: '0', en: '0' };
+    let totalHp = { flat: 0, dice: {} };
+    let totalEn = { flat: 0, dice: {} };
+
+    getCharRegenSources(char).forEach(({ hp, en }) => {
+        totalHp = addDiceExpressions(totalHp, hp);
+        totalEn = addDiceExpressions(totalEn, en);
     });
 
     char.regenCurrent = {
