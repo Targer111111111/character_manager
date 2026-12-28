@@ -19,6 +19,9 @@ const updateRestPreview = () => {
 
     const enEl = document.getElementById('rest-preview-en');
     if (enEl) enEl.textContent = p.enPreviewText;
+
+    const sourcesEl = document.getElementById('rest-sources-tooltip');
+    if (sourcesEl) sourcesEl.innerHTML = renderRestSourcesTooltipHTML(p.sources);
 };
 
 const addDiseaseToChar = (char, diseaseName) => {
@@ -135,9 +138,9 @@ const performRest = () => {
         };
         render();
     } else {
-        const rollPrefix = d20Roll !== null ? `🎲 d20: ${d20Roll} (спокойный сон) — ` : '';
-        const detailSuffix = rollDetails ? ` (${rollDetails})` : '';
-        showToast(`🌙 ${rollPrefix}${p.cfg.label} (${p.hours}ч): ХП +${actualHpGain}, ЕН +${actualEnGain}${detailSuffix}`);
+        const fmt = (n) => (n >= 0 ? `+${n}` : String(n));
+        const d20Suffix = d20Roll !== null ? ` • 🎲 d20: ${d20Roll}` : '';
+        showToast(`ХП ${fmt(actualHpGain)}, ЕН ${fmt(actualEnGain)}${d20Suffix}`);
     }
 };
 
